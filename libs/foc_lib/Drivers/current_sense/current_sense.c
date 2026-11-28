@@ -7,6 +7,7 @@
 
 #include "current_sense.h"
 #include "config.h"
+#include "controller_config.h"
 #include "powerstage.h"
 #include "stdbool.h"
 #include "stdio.h"
@@ -134,7 +135,7 @@ void CurrentSense_Init(ADC_InjectedChannel_t *hadc_injA, ADC_InjectedChannel_t *
 
 void CurrentSense_UpdateADCCoefficient(float vdd_voltage)
 {
-    s_adc_to_current = vdd_voltage / ((float)ADC_RESOLUTION * SHUNT_RESISTOR * CURRENT_SENSE_GAIN);
+    s_adc_to_current = vdd_voltage / ((float)ADC_RESOLUTION * SHUNT_RESISTOR * ControllerConfig_GetCurrentSenseGain());
 }
 
 void CurrentSense_StartADC() 

@@ -29,6 +29,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "commander.h"
+#include "controller_config.h"
+#include "node_profiles.h"
 #include "motor_control.h"
 #include "board.h"
 #include "powerstage.h"
@@ -223,6 +225,9 @@ int main(void)
   
   // Controller initialization BEGIN
 
+  ControllerConfig_Init(NodeProfiles_GetActive());
+  board.encoder_type = g_cfg.encoder_type;
+
   Board_CalibrateADC(&board);
 
   Board_Init(&board);
@@ -241,7 +246,7 @@ int main(void)
 
   #if defined(USE_CAN_INTERFACE)
 
-    CAN_Slave_Init(&hfdcan1, SLAVE_NODE_ID, &can_callbacks);
+    CAN_Slave_Init(&hfdcan1, g_cfg.node_id, &can_callbacks);
 
   #endif
 

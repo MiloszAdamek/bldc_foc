@@ -10,12 +10,13 @@
 #include "encoder_hub.h"
 #include "math_consts.h"
 #include "config.h"
+#include "controller_config.h"
 
 #define POS_DEADBAND 0.005f
 #define POS_ERROR_LPF_ALPHA 0.85f
 #define POS_INTEGRAL_DECAY  0.999f
 
-static PI_Controller pi_position = { .kp = PI_KP_P, .ki = PI_KI_P, .limit = PI_LIMIT_P, .integral = 0.0f, .dt = POSITION_PERIOD_SEC};
+static PI_Controller pi_position = { .kp = 0.0f, .ki = 0.0f, .limit = 0.0f, .integral = 0.0f, .dt = POSITION_PERIOD_SEC };
 static PositionUnit_t position_unit = POSITION_UNIT_RAD;
 volatile float position_ref = 0.0f;
 static float error_lpf = 0.0f;
@@ -37,8 +38,12 @@ static float PositionController_GetPosition(void)
 
 void PositionController_Init(PositionUnit_t unit)
 {
-    position_unit = unit;
+    position_unit        = unit;
+    pi_position.kp       = g_cfg.gains.kp_pos;
+    pi_position.ki       = g_cfg.gains.ki_pos;
+    pi_position.limit    = g_cfg.gains.pos_limit_rad_s;
     pi_position.integral = 0.0f;
+    pi_position.dt       = POSITION_PERIOD_SEC;
 }
 
 void PositionController_Update()

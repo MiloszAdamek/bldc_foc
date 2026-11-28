@@ -13,6 +13,7 @@
 #include "lut_sincos.h"
 #include "foc_utils.h"
 #include "config.h"
+#include "controller_config.h"
 #include <stdio.h>
 #include <math.h>
 
@@ -29,7 +30,7 @@ Motor_Calibration_t g_motor_calib = {
 static void MotorAlignment_SetPhaseVoltage(float Uq, float Ud, float angle_el)
 {
     float Uref = sqrtf(Ud * Ud + Uq * Uq);
-    float Umax = VOLTAGE_SUPPLY / M_SQRT3;
+    float Umax = g_cfg.limits.voltage_supply / M_SQRT3;
 
     if (Uref > Umax) {
         float scale = Umax / Uref;
@@ -46,9 +47,9 @@ static void MotorAlignment_SetPhaseVoltage(float Uq, float Ud, float angle_el)
     float Ua, Ub, Uc;
     InvClarkeTransform(Ualpha, Ubeta, &Ua, &Ub, &Uc);
 
-    float dc_a = (Ua / VOLTAGE_SUPPLY) + 0.5f;
-    float dc_b = (Ub / VOLTAGE_SUPPLY) + 0.5f;
-    float dc_c = (Uc / VOLTAGE_SUPPLY) + 0.5f;
+    float dc_a = (Ua / g_cfg.limits.voltage_supply) + 0.5f;
+    float dc_b = (Ub / g_cfg.limits.voltage_supply) + 0.5f;
+    float dc_c = (Uc / g_cfg.limits.voltage_supply) + 0.5f;
 
     uint32_t pwm_a = (uint32_t)(dc_a * PWM_PERIOD_ARR);
     uint32_t pwm_b = (uint32_t)(dc_b * PWM_PERIOD_ARR);
@@ -73,19 +74,19 @@ bool MotorAlignment_AlignSensor(void)
 
     printf("\n--- Start kalibracji sensora ---\n");
     // Dociągnięcie silnika do kąta początkowego
-    MotorAlignment_SetPhaseVoltage(0, VOLTAGE_SENSOR_ALIGN, _3PI_2);
+    MotorAlignment_SetPhaseVoltage(0, g_cfg.motor.align_voltage, _3PI_2);
     HAL_Delay(700);
 
     const float steps = 600.0f;
 
-    const float sweep_angle = 3.0f * M_TWOPI; // 3 okresy elektryczne, 3 * (360 / 14) = 77 stopni mechanicznych
+    const float sweep_angle = 3.0f * M_TWOPI; // 3 okresy elektryczne
 
     printf("Krok 1: Wykrywanie kierunku...\n");
 
     // Ruch w przód
     for (int i = 0; i <= steps; i++) {
         float theta = _3PI_2 + (i * (sweep_angle / steps));
-        MotorAlignment_SetPhaseVoltage(0, VOLTAGE_SENSOR_ALIGN, theta);
+        MotorAlignment_SetPhaseVoltage(0, g_cfg.motor.align_voltage, theta);
         HAL_Delay(3);
     }
     HAL_Delay(200);
@@ -100,7 +101,7 @@ bool MotorAlignment_AlignSensor(void)
     // Ruch w tył
     for (int i = steps; i >= 0; i--) {
         float theta = _3PI_2 + (i * (sweep_angle / steps));
-        MotorAlignment_SetPhaseVoltage(0, VOLTAGE_SENSOR_ALIGN, theta);
+        MotorAlignment_SetPhaseVoltage(0, g_cfg.motor.align_voltage, theta);
         HAL_Delay(2);
     }
     HAL_Delay(200);
@@ -126,7 +127,7 @@ bool MotorAlignment_AlignSensor(void)
 
     printf("Krok 2: Wyrównywanie do zera elektrycznego...\n");
 
-    MotorAlignment_SetPhaseVoltage(0, VOLTAGE_SENSOR_ALIGN, _3PI_2);
+    MotorAlignment_SetPhaseVoltage(0, g_cfg.motor.align_voltage, _3PI_2);
     HAL_Delay(1000);
 
     if (board.encoder_type == ENCODER_INCREMENTAL) {
@@ -141,7 +142,7 @@ bool MotorAlignment_AlignSensor(void)
             printf("Błąd odczytu kąta przy wyznaczaniu zera.\n");
             return (g_motor_calib.aligned = false);
         }
-        float el_angle = normalize_angle((float)g_motor_calib.direction * MOTOR_POLE_PAIRS * mech_angle);
+        float el_angle = normalize_angle((float)g_motor_calib.direction * (float)g_cfg.motor.pole_pairs * mech_angle);
         g_motor_calib.zero_electric_angle = normalize_angle(el_angle - _3PI_2);
     }
 
@@ -189,7 +190,7 @@ void MotorAlignment_Reset(void)
 
 float MotorAlignment_GetElectricalAngle(float mech)
 {
-    return normalize_angle((float)(g_motor_calib.direction * MOTOR_POLE_PAIRS) * mech - g_motor_calib.zero_electric_angle);
+    return normalize_angle((float)(g_motor_calib.direction * (int)g_cfg.motor.pole_pairs) * mech - g_motor_calib.zero_electric_angle);
 }
 
 
@@ -212,9 +213,9 @@ void Test_OpenLoop_Spin(void)
         float uc = U_amp * cosf(theta + 2.0943951f);
 
         // Wyznaczenie współczynników wypełnienia (0.0 do 1.0)
-        float dc_a = (ua / VOLTAGE_SUPPLY) + 0.5f;
-        float dc_b = (ub / VOLTAGE_SUPPLY) + 0.5f;
-        float dc_c = (uc / VOLTAGE_SUPPLY) + 0.5f;
+        float dc_a = (ua / g_cfg.limits.voltage_supply) + 0.5f;
+        float dc_b = (ub / g_cfg.limits.voltage_supply) + 0.5f;
+        float dc_c = (uc / g_cfg.limits.voltage_supply) + 0.5f;
 
         // Ograniczenie nasycenia
         if (dc_a < 0.05f) dc_a = 0.05f; else if (dc_a > 0.95f) dc_a = 0.95f;

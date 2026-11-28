@@ -11,6 +11,7 @@
 #include "motor_types.h"
 #include "motor_control_faults.h"
 #include "config.h"
+#include "controller_config.h"
 #include "board.h"
 #include "foc_loop.h"
 #include "speed_control.h"
@@ -74,16 +75,17 @@ void MotorControl_Init(BoardHandleTypeDef* p_board)
 	HAL_TIM_Base_Start_IT(p_board->htim_speed);
     HAL_TIM_Base_Start_IT(p_board->htim_pos);
     HAL_TIM_Base_Start_IT(p_board->htim_slow_loop);
+	SpeedController_Init();
 	PositionController_Init(POSITION_UNIT_RAD); // Wybór jednostki w regulatorze pozycji
 	SpeedEstimator_Init(SPEED_PERIOD_SEC);
 	Board_Init(p_board);
 	SVPWM_Init(p_board->htim_pwm);
 
-    // default limits
+    // default limits from active ControllerConfig_t
     g_limits = (Motor_Limits_t){
-            .speed_limit_rpm = SPEED_LIMIT_RPM,
-            .torque_limit_Nm = CURRENT_LIMIT,
-            .torque_limit_A = CURRENT_LIMIT / MOTOR_TORQUE_CONSTANT
+            .speed_limit_rpm = g_cfg.limits.speed_limit_rpm,
+            .torque_limit_A  = g_cfg.limits.current_limit_A,
+            .torque_limit_Nm = g_cfg.limits.current_limit_A * g_cfg.motor.torque_constant_kt
         };
 
     g_motor_state = STATE_IDLE;
@@ -291,8 +293,10 @@ void MotorControl_SetTorque_Iq(float iq)
 
 void MotorControl_SetTorque_Nm(float torque_Nm)
 {
+    if (g_cfg.motor.torque_constant_kt <= 0.0f)
+        return;
     // Iq = T_Nm / Kt
-    float target_iq = torque_Nm / MOTOR_TORQUE_CONSTANT;
+    float target_iq = torque_Nm / g_cfg.motor.torque_constant_kt;
 	MotorControl_SetTorque_Iq(target_iq);
 }
 
@@ -319,13 +323,16 @@ void MotorControl_SetSpeedLimit(float speed_limit_rpm)
 void MotorControl_SetTorqueLimit_Nm(float torque_limit_Nm)
 {
     g_limits.torque_limit_Nm = torque_limit_Nm;
-    g_limits.torque_limit_A = torque_limit_Nm / MOTOR_TORQUE_CONSTANT; // Przeliczenie na prąd Iq w A
+    if (g_cfg.motor.torque_constant_kt > 0.0f)
+    {
+        g_limits.torque_limit_A = torque_limit_Nm / g_cfg.motor.torque_constant_kt;
+    }
 }
 
 void MotorControl_SetTorqueLimit_A(float torque_limit_A)
 {
     g_limits.torque_limit_A = torque_limit_A;
-    g_limits.torque_limit_Nm = torque_limit_A * MOTOR_TORQUE_CONSTANT; // Przeliczenie na moment Nm
+    g_limits.torque_limit_Nm = torque_limit_A * g_cfg.motor.torque_constant_kt;
 }
 
 static inline void MotorControl_BuildReferences(Motor_References_t *ref)

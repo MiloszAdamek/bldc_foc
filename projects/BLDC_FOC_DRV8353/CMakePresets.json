@@ -6,22 +6,68 @@
             "hidden": true,
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/${presetName}",
-		    "toolchainFile": "${sourceDir}/cmake/gcc-arm-none-eabi.cmake",
-            "cacheVariables": {
-            }
+            "toolchainFile": "${sourceDir}/cmake/gcc-arm-none-eabi.cmake",
+            "cacheVariables": {}
         },
         {
             "name": "Debug",
             "inherits": "default",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_2"
             }
         },
         {
             "name": "Release",
             "inherits": "default",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
+                "CMAKE_BUILD_TYPE": "Release",
+                "NODE_PROFILE": "NODE_PROFILE_2"
+            }
+        },
+        {
+            "name": "node1-debug",
+            "displayName": "Node 1 (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_1"
+            }
+        },
+        {
+            "name": "node2-debug",
+            "displayName": "Node 2 (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_2"
+            }
+        },
+        {
+            "name": "node3-debug",
+            "displayName": "Node 3 (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_3"
+            }
+        },
+        {
+            "name": "node4-debug",
+            "displayName": "Node 4 (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_4"
+            }
+        },
+        {
+            "name": "node5-debug",
+            "displayName": "Node 5 (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_5"
             }
         }
     ],
@@ -33,6 +79,26 @@
         {
             "name": "Release",
             "configurePreset": "Release"
+        },
+        {
+            "name": "node1-debug",
+            "configurePreset": "node1-debug"
+        },
+        {
+            "name": "node2-debug",
+            "configurePreset": "node2-debug"
+        },
+        {
+            "name": "node3-debug",
+            "configurePreset": "node3-debug"
+        },
+        {
+            "name": "node4-debug",
+            "configurePreset": "node4-debug"
+        },
+        {
+            "name": "node5-debug",
+            "configurePreset": "node5-debug"
         }
     ]
 }

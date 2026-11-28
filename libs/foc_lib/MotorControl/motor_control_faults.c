@@ -1,6 +1,7 @@
 
 #include "motor_control_faults.h"
 #include "motor_control.h"
+#include "controller_config.h"
 #include <stdint.h>
 #include <stdio.h>
 
@@ -23,22 +24,22 @@ void MotorControl_ProcessControlFaults(Motor_Measurements_t *meas)
     }
 
     // Sprawdzenie temperatury silnika i mosfetów
-    if (meas->motor_temp > MOTOR_MAX_TEMP_C)
+    if (meas->motor_temp > g_cfg.limits.motor_max_temp_c)
     {
         MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_MOTOR_OVERTEMP);
     }
 
-    if (meas->mosfet_temp > MOSFET_MAX_TEMP_C)
+    if (meas->mosfet_temp > g_cfg.limits.mosfet_max_temp_c)
     {
         MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_MOSFET_OVERTEMP);
     }
 
     // Sprawdzenie napięcia zasilania
-    if (meas->v_bus > OVERVOLTAGE_TRESHOLD)
+    if (meas->v_bus > g_cfg.limits.overvoltage_threshold)
     {
         MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_VBUS_OVERVOLTAGE);
     }
-    else if (meas->v_bus < UNDERVOLTAGE_TRESHOLD)
+    else if (meas->v_bus < g_cfg.limits.undervoltage_threshold)
     {
         MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_VBUS_UNDERVOLTAGE);
     }

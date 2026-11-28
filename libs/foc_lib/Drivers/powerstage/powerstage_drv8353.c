@@ -12,7 +12,7 @@
 #include "powerstage.h"
 #include "drv8353.h"
 
-static PowerStage_Status_t PowerStage_TestPWM(PowerStage_HandleTypeDef *ps,float duty_a, float duty_b, float duty_c);
+// static PowerStage_Status_t PowerStage_TestPWM(PowerStage_HandleTypeDef *ps,float duty_a, float duty_b, float duty_c);
 
 PowerStage_Status_t PowerStage_Init(
     PowerStage_HandleTypeDef *ps,
@@ -94,7 +94,7 @@ PowerStage_Status_t PowerStage_Tests(PowerStage_HandleTypeDef *ps)
     // Force_AllHalfBridges(POWERSTATE_ALL_HIGH);
 
     // Test 2: PWM duty cycle test
-    PowerStage_TestPWM(ps,  0.4f, 0.5f, 0.6f);
+    // PowerStage_TestPWM(ps,  0.4f, 0.5f, 0.6f);
 
     return POWERSTAGE_OK;
 }

@@ -6,6 +6,7 @@
  */
 
  #include "config.h"
+ #include "controller_config.h"
  #include "board.h"
  #include "current_sense.h"
  #include "powerstage.h"
@@ -20,7 +21,7 @@
 
  static void Board_SetPinsToPWM(BoardHandleTypeDef *board);
  static void Board_SetLowPinsToGPIO(BoardHandleTypeDef *board);
- static void Board_SetHighPinsToGPIO(BoardHandleTypeDef *board);
+ static void Board_SetHighPinsToGPIO(BoardHandleTypeDef *board) __attribute__((unused));
  static void Board_SetPWMMode(BoardHandleTypeDef *board, PowerStage_PWM_Mode_t mode);
  static void Board_StartPWM(BoardHandleTypeDef *board);
  static void Board_StopPWM(BoardHandleTypeDef *board);
@@ -93,9 +94,10 @@ void Board_Init(BoardHandleTypeDef *board)
     // Encoder initialization and calibration
     Encoder_Init();
 
-    #ifdef ENABLE_BRAKE_CHOPPER
+    if (g_cfg.brake_chopper.enabled)
+    {
         BrakeChopper_Init();
-    #endif
+    }
 
 }
 

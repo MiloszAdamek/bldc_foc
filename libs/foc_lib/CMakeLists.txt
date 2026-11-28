@@ -3,6 +3,7 @@ add_library(foc_lib OBJECT)
 target_sources(foc_lib PRIVATE
     # App
     App/commander.c
+    App/controller_config.c
 
     # Common
     Common/math/lut_sincos.c

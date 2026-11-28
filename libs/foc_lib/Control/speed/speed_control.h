@@ -16,6 +16,7 @@ typedef enum {
     SPEED_MODE_RAMP
 } SpeedMode_t;
 
+void SpeedController_Init(void);
 void SpeedControl_Init(Motor_References_t *ref);
 
 // Aktualizacja regulatora prędkości (wywoływane w pętli 1 kHz)

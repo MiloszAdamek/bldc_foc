@@ -10,6 +10,7 @@
 #include "foc_loop.h"
 #include "foc_utils.h"
 #include "config.h"
+#include "controller_config.h"
 #include "board.h"
 #include <string.h>
 #include "svpwm.h"
@@ -64,27 +65,28 @@ void FOC_Init(void *ctx)
 	printf("FOC: Init...\n");
 
     PI_FOC_State_t *state = (PI_FOC_State_t*)ctx;
+    float v_limit = ControllerConfig_GetVoltageMax() / M_SQRT3;
 
     state->pi_id = (PI_Controller){
-        .kp = PI_KP_ID,
-        .ki = PI_KI_ID,
-        .limit = PI_LIMIT_ID,
+        .kp = g_cfg.gains.kp_id,
+        .ki = g_cfg.gains.ki_id,
+        .limit = v_limit,
         .integral = 0.0f,
         .dt = FOC_PERIOD_SEC
     };
 
     state->pi_iq = (PI_Controller){
-        .kp = PI_KP_IQ,
-        .ki = PI_KI_IQ,
-        .limit = PI_LIMIT_IQ,
+        .kp = g_cfg.gains.kp_iq,
+        .ki = g_cfg.gains.ki_iq,
+        .limit = v_limit,
         .integral = 0.0f,
         .dt = FOC_PERIOD_SEC
     };
 
     state->pi_field_weakening = (PI_Controller){
-        .kp = PI_KP_FW,
-        .ki = PI_KI_FW,
-        .limit = PI_LIMIT_FW,
+        .kp = g_cfg.gains.kp_fw,
+        .ki = g_cfg.gains.ki_fw,
+        .limit = g_cfg.gains.limit_fw,
         .integral = 0.0f,
         .dt = FOC_PERIOD_SEC
     };

@@ -32,17 +32,13 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 
 add_compile_definitions(USE_CAN_INTERFACE)
-
 add_compile_definitions(WATCHDOG_ENABLED)
-
 add_compile_definitions(USE_CMD_INTERFACE)
 
-add_compile_definitions(ENABLE_BRAKE_CHOPPER)
-
-# Motor model definition
-# add_compile_definitions(TL50M10) 
-# add_compile_definitions(D5312S)
-add_compile_definitions(M8325S)
+# Wybór profilu sterownika (ustawiany przez CMakePresets.json)
+set(NODE_PROFILE "NODE_PROFILE_2" CACHE STRING "Active controller node profile (NODE_PROFILE_1..5)")
+message(STATUS "Selected controller profile: ${NODE_PROFILE}")
+add_compile_definitions(${NODE_PROFILE})
 
 
 
@@ -71,7 +67,6 @@ add_subdirectory(
 
 target_compile_definitions(stm32_can_lib PUBLIC
     DEVICE_IS_SLAVE
-    SLAVE_NODE_ID=0x02
 )
 
 # Linkowanie do binarnego pliku ELF

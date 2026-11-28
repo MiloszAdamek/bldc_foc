@@ -8,6 +8,7 @@
 #include "main.h"
 #include "lut_sincos.h"
 #include "config.h"
+#include "controller_config.h"
 #include "svpwm.h"
 #include "math.h"
 #include "math_consts.h"
@@ -37,7 +38,7 @@ void SVPWM_GetDutyCycles(float Ualpha, float Ubeta,
     float Ta, Tb, Tc; // Czasy włączenia faz (w tickach timera)
 
     float Uref = sqrtf(Ualpha * Ualpha + Ubeta * Ubeta);
-    float Umax = VOLTAGE_SUPPLY / M_SQRT3;
+    float Umax = g_cfg.limits.voltage_supply / M_SQRT3;
 
     if (Uref > Umax) {
         float scale = Umax / Uref;
@@ -59,7 +60,7 @@ void SVPWM_GetDutyCycles(float Ualpha, float Ubeta,
     // Obliczenie czasów włączenia dla każdej fazy (w sekundach)
     // T0 to czas, przez który używane są wektory zerowe (gdy wszystkie tranzystory
     // są w tym samym stanie). Rozdzielamy go symetrycznie.
-    float k = (M_SQRT3 * PWM_PERIOD_SEC) / VOLTAGE_SUPPLY;
+    float k = (M_SQRT3 * PWM_PERIOD_SEC) / g_cfg.limits.voltage_supply;
     float T1 = Uref * LUT_Sin(_PI_3 - angle_in_sector) * k;
     float T2 = Uref * LUT_Sin(angle_in_sector) * k;
 

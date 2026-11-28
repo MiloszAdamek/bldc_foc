@@ -9,6 +9,7 @@
 #include "foc_utils.h"
 #include "speed_estimator.h"
 #include "config.h"
+#include "controller_config.h"
 
 volatile float speed_ref_rpm = 0.0f;
 static SpeedMode_t speed_mode = SPEED_MODE_DIRECT;
@@ -18,7 +19,16 @@ volatile bool speed_ramp_active = false;
 static const float speed_step = 0.8f; // przyrost prędkości na 1 krok przy aktywacji rampy liniowej
 volatile float speed_ramp_out = 0.0f;
 
-static PI_Controller pi_speed = {.kp = PI_KP_V, .ki = PI_KI_V, .limit = PI_LIMIT_V, .integral = 0.0f, .dt = SPEED_PERIOD_SEC};
+static PI_Controller pi_speed = {.kp = 0.0f, .ki = 0.0f, .limit = 0.0f, .integral = 0.0f, .dt = SPEED_PERIOD_SEC};
+
+void SpeedController_Init(void)
+{
+    pi_speed.kp       = g_cfg.gains.kp_speed;
+    pi_speed.ki       = g_cfg.gains.ki_speed;
+    pi_speed.limit    = g_cfg.limits.current_limit_A;
+    pi_speed.integral = 0.0f;
+    pi_speed.dt       = SPEED_PERIOD_SEC;
+}
 
 volatile float g_speed_target = 0.0f; // debug
 volatile float g_speed_error = 0.0f;  // debug
