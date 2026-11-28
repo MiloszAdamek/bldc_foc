@@ -32,6 +32,7 @@ typedef uint16_t MotorFaults_t;
 #define MOTOR_FAULT_CONTROL                 (1UL << 11)
 #define MOTOR_FAULT_INVALID_MEASUREMENTS    (1UL << 12)
 #define MOTOR_FAULT_COMM_TIMEOUT            (1UL << 13)
+#define MOTOR_FAULT_NOT_ALIGNED             (1UL << 14)
 
 typedef struct
 {
@@ -54,7 +55,8 @@ static const MotorFaultDescription_t fault_descriptions[] =
     { MOTOR_FAULT_ENCODER,              "Encoder fault" },
     { MOTOR_FAULT_CONTROL,              "Control loop fault" },
     { MOTOR_FAULT_INVALID_MEASUREMENTS, "Invalid measurements" },
-    { MOTOR_FAULT_COMM_TIMEOUT,         "CAN Communication timeout" }
+    { MOTOR_FAULT_COMM_TIMEOUT,         "CAN Communication timeout" },
+    { MOTOR_FAULT_NOT_ALIGNED,          "Motor not aligned (calibration required)" }
 };
 
 /* Registry operations */

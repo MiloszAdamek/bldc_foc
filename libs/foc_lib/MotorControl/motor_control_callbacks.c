@@ -9,7 +9,7 @@
 #include "board.h"
 
 extern BoardHandleTypeDef board;
-extern MotorState_t g_motor_state;
+extern volatile MotorState_t g_motor_state;
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {

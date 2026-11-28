@@ -114,6 +114,7 @@ BoardHandleTypeDef board = {
   {
       .start = MotorControl_Start,
       .stop = MotorControl_Stop,
+      .calibrate = MotorControl_RequestCalibration,
 
       .set_speed = MotorControl_SetSpeed,
       .set_torque = MotorControl_SetTorque_Iq,
@@ -271,6 +272,8 @@ int main(void)
     #endif
     
     MotorControl_OnFaultDetected(); // Flagi ustawiane w przerwaniu od TIM1 Break
+
+    MotorControl_Process(); // Obsługa żądań z kontekstu pętli głównej (np. kalibracja / alignment)
 
     // Obsługa CLI
     #if defined(USE_CMD_INTERFACE)

@@ -29,6 +29,10 @@ void MotorControl_Start(void);
 
 void MotorControl_Stop(void);
 
+void MotorControl_RequestCalibration(void);
+
+void MotorControl_Process(void);
+
 void MotorControl_Reboot(void);
 
 void MotorControl_SetState(MotorState_t new_state);

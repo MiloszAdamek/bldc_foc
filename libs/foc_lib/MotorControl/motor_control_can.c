@@ -77,7 +77,7 @@ void MotorControl_GetCANHeartbeat(uint16_t *state, uint16_t *faults)
 {
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
-    *state = g_telem.motor_state;
+    *state = (uint16_t)g_motor_state;
     // Jeśli masz mechanizm błędów, dodaj odczyt faults
     *faults = g_motor_faults; 
     __set_PRIMASK(primask);

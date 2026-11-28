@@ -14,6 +14,7 @@ extern Motor_Calibration_t g_motor_calib;
 
 bool MotorAlignment_AlignSensor(void);
 bool MotorAlignment_IsAligned(void);
+void MotorAlignment_Reset(void);
 
 float MotorAlignment_GetElectricalAngle(float mech);
 

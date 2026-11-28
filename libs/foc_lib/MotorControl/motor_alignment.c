@@ -181,6 +181,12 @@ bool MotorAlignment_IsAligned(void)
     return g_motor_calib.aligned;
 }
 
+void MotorAlignment_Reset(void)
+{
+    g_motor_calib.aligned = false;
+    g_motor_calib.zero_electric_angle = 0.0f;
+}
+
 float MotorAlignment_GetElectricalAngle(float mech)
 {
     return normalize_angle((float)(g_motor_calib.direction * MOTOR_POLE_PAIRS) * mech - g_motor_calib.zero_electric_angle);

@@ -35,6 +35,7 @@ void Commander_Init(BoardHandleTypeDef* board) {
     printf("Commands:\r\n");
     printf(" X               		(Start Motor / Closed Loop)\r\n");
     printf(" B               		(Stop Motor / Idle)\r\n");
+    printf(" A               		(Align / Calibrate Sensor)\r\n");
     printf(" V <velocity>    		(RPM)\r\n");
     printf(" T <torque>      		(Amps)\r\n");
     printf(" P <position>    		(Radians)\r\n");
@@ -106,6 +107,12 @@ static void process_command(char* cmd) {
 		case 'b': {
 			printf("CMD: Stop\r\n");
 			MotorControl_Stop();
+			break;
+		}
+		case 'A': // Align / Calibrate sensor
+		case 'a': {
+			printf("CMD: Calibration / Alignment\r\n");
+			MotorControl_RequestCalibration();
 			break;
 		}
         case 'F': // Print faults

@@ -38,9 +38,10 @@ volatile Motor_Stats_t g_stats; // Volatile, bo może być modyfikowane w ISR
 
 static ControlAlgorithm_t active_algorithm;
 
-MotorState_t g_motor_state = STATE_IDLE;
+volatile MotorState_t g_motor_state = STATE_IDLE;
+static volatile bool g_calib_requested = false;
 
-extern MotorFaults_t g_motor_faults;
+extern volatile MotorFaults_t g_motor_faults;
 
 volatile uint32_t spi_ready_err = 0;
 volatile uint32_t spi_ready_ok = 0;
@@ -85,7 +86,9 @@ void MotorControl_Init(BoardHandleTypeDef* p_board)
             .torque_limit_A = CURRENT_LIMIT / MOTOR_TORQUE_CONSTANT
         };
 
-	MotorControl_Start();
+    g_motor_state = STATE_IDLE;
+    MotorControl_Reset();
+    Board_StartPeripherals(p_board);
 }
 
 static inline void MotorControl_LogCubeMonitor(const Motor_Measurements_t *meas)
@@ -117,22 +120,14 @@ static inline void MotorControl_LogCubeMonitor(const Motor_Measurements_t *meas)
 
 void MotorControl_Start(void)
 {
-    if (g_motor_state == STATE_RUN)
-        return;
-
-    if (g_motor_state == STATE_FAULT)
+    if (g_motor_state == STATE_RUN || g_motor_state == STATE_FAULT || g_motor_state == STATE_ALIGNMENT)
         return;
 
     if (!MotorAlignment_IsAligned())
     {
-        g_motor_state = STATE_ALIGNMENT;
-
-        if (!MotorAlignment_AlignSensor())
-        {
-            MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_ENCODER);
-            g_motor_state = STATE_FAULT;
-            return;
-        }
+        MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_NOT_ALIGNED);
+        g_motor_state = STATE_FAULT;
+        return;
     }
 
     Board_StartMotor(&board);
@@ -142,6 +137,55 @@ void MotorControl_Start(void)
         active_algorithm.Start(active_algorithm.ctx);
 
     MotorControl_Reset();
+    g_motor_state = STATE_RUN;
+}
+
+void MotorControl_RequestCalibration(void)
+{
+    if (g_motor_state == STATE_ALIGNMENT)
+        return;
+
+    // Nie uruchamiaj kalibracji przy aktywnych błędach innych niż brak kalibracji
+    if (g_motor_state == STATE_FAULT && (g_motor_faults & ~MOTOR_FAULT_NOT_ALIGNED) != MOTOR_FAULT_NONE)
+        return;
+
+    g_calib_requested = true;
+}
+
+void MotorControl_Process(void)
+{
+    if (!g_calib_requested)
+        return;
+
+    g_calib_requested = false;
+
+    if (g_motor_state == STATE_FAULT && (g_motor_faults & ~MOTOR_FAULT_NOT_ALIGNED) != MOTOR_FAULT_NONE)
+    {
+        printf("Calibration rejected: active motor faults (0x%04X)\r\n", (unsigned int)g_motor_faults);
+        return;
+    }
+
+    MOTOR_FAULT_CLEAR(g_motor_faults, MOTOR_FAULT_NOT_ALIGNED);
+
+    MotorControl_Stop();
+    MotorControl_Reset();
+
+    MotorAlignment_Reset();
+    g_motor_state = STATE_ALIGNMENT;
+
+    if (!MotorAlignment_AlignSensor())
+    {
+        Board_StopMotor(&board);
+        MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_ENCODER);
+        g_motor_state = STATE_FAULT;
+        return;
+    }
+
+    Board_StopMotor(&board);
+    if (g_motor_state != STATE_FAULT)
+    {
+        g_motor_state = STATE_IDLE;
+    }
 }
 
 void MotorControl_Stop(void)
@@ -172,11 +216,14 @@ void MotorControl_Reset(void)
 
 void MotorControl_SetPosition(float position)
 {
+    if (g_motor_state == STATE_FAULT || g_motor_state == STATE_ALIGNMENT)
+        return;
+
     if (g_motor_state == STATE_IDLE)
     {
         MotorControl_Start();
 
-        if (g_motor_state == STATE_FAULT)
+        if (g_motor_state != STATE_RUN)
             return;
     }
 
@@ -194,11 +241,14 @@ void MotorControl_SetPosition(float position)
 
 void MotorControl_SetSpeed(float rpm)
 {
+    if (g_motor_state == STATE_FAULT || g_motor_state == STATE_ALIGNMENT)
+        return;
+
     if (g_motor_state == STATE_IDLE)
     {
         MotorControl_Start();
 
-        if (g_motor_state == STATE_FAULT)
+        if (g_motor_state != STATE_RUN)
             return;
     }
 
@@ -218,11 +268,14 @@ void MotorControl_SetSpeed(float rpm)
 
 void MotorControl_SetTorque_Iq(float iq)
 {
+    if (g_motor_state == STATE_FAULT || g_motor_state == STATE_ALIGNMENT)
+        return;
+
     if (g_motor_state == STATE_IDLE)
     {
         MotorControl_Start();
 
-        if (g_motor_state == STATE_FAULT)
+        if (g_motor_state != STATE_RUN)
             return;
     }
 
@@ -371,7 +424,7 @@ void MotorControl_OnCurrentSampleISR(void)
 	MotorControl_BuildReferences(&ref);
 
 	// === Pętla wybranego algorytmu sterowania ===
-    if (active_algorithm.Update)
+    if (g_motor_state == STATE_RUN && active_algorithm.Update)
     {
         active_algorithm.Update(
             active_algorithm.ctx,

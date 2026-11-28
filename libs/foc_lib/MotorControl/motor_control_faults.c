@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-extern MotorState_t g_motor_state;
+extern volatile MotorState_t g_motor_state;
 extern BoardHandleTypeDef board;
 
 volatile bool g_drv_fault_pending = false;
