@@ -1,4 +1,4 @@
 Diagnostics:
   UnusedIncludes: Strict
 CompileFlags:
-  CompilationDatabase: build/node1-debug
+  CompilationDatabase: build/DS5312S-debug

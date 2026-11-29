@@ -81,10 +81,10 @@
     }
 
 /* =========================================================================
- * 5 szablonowych profili sterowników (do dostosowania pod konkretne osie)
+ * Profile sterowników (do dostosowania pod konkretne node_id i sprzęt)
  * ========================================================================= */
 
-/* NODE 1: Szablon 1 (np. FLYWHEEL / M8325S) */
+/* NODE 1: */
 static const ControllerConfig_t PROFILE_NODE_1 = {
     .node_id      = 1,
     .name         = "NODE_1 (M8325S template)",
@@ -122,10 +122,163 @@ static const ControllerConfig_t PROFILE_NODE_1 = {
     .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
 };
 
-/* NODE 2: Szablon 2 (np. DRIVE_WHEEL / M8325S) */
+/* NODE 2: */
 static const ControllerConfig_t PROFILE_NODE_2 = {
     .node_id      = 2,
     .name         = "NODE_2 (M8325S template)",
+    .encoder_type = ENCODER_INCREMENTAL,
+    .motor = {
+        .pole_pairs           = 20,
+        .torque_constant_kt   = 0.083f,
+        .velocity_constant_kv = 100.0f,
+        .align_voltage        = 0.5f,
+    },
+    .gains = {
+        .kp_id           = 0.008f,
+        .ki_id           = 10.0f,
+        .kp_iq           = 0.008f,
+        .ki_iq           = 10.0f,
+        .kp_speed        = 0.00089f,
+        .ki_speed        = 0.001f,
+        .kp_pos          = 10.0f,
+        .ki_pos          = 2.0f,
+        .pos_limit_rad_s = 1000.0f * 2.0f * (float)M_PI / 60.0f,
+        .kp_fw           = 0.09155f,
+        .ki_fw           = 1500.0f,
+        .limit_fw        = 0.5f,
+    },
+    .limits = {
+        .voltage_supply         = 25.0f,
+        .overvoltage_threshold  = 0.0f, // 0 = auto (1.20 * voltage_supply)
+        .undervoltage_threshold = 0.0f, // 0 = auto (0.70 * voltage_supply)
+        .current_limit_A        = 10.0f,
+        .speed_limit_rpm        = 0.0f, // 0 = auto (0.75 * Kv * Vmax)
+        .motor_max_temp_c       = 60.0f,
+        .mosfet_max_temp_c      = 70.0f,
+    },
+    .brake_chopper = BRAKE_CHOPPER_LAB_25V,
+    .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
+};
+
+
+/* NODE 3: */
+static const ControllerConfig_t PROFILE_NODE_3 = {
+    .node_id      = 3,
+    .name         = "NODE_3 (M8325S template)",
+    .encoder_type = ENCODER_INCREMENTAL,
+    .motor = {
+        .pole_pairs           = 20,
+        .torque_constant_kt   = 0.083f,
+        .velocity_constant_kv = 100.0f,
+        .align_voltage        = 0.5f,
+    },
+    .gains = {
+        .kp_id           = 0.008f,
+        .ki_id           = 10.0f,
+        .kp_iq           = 0.008f,
+        .ki_iq           = 10.0f,
+        .kp_speed        = 0.00089f,
+        .ki_speed        = 0.001f,
+        .kp_pos          = 10.0f,
+        .ki_pos          = 2.0f,
+        .pos_limit_rad_s = 1000.0f * 2.0f * (float)M_PI / 60.0f,
+        .kp_fw           = 0.09155f,
+        .ki_fw           = 1500.0f,
+        .limit_fw        = 0.5f,
+    },
+    .limits = {
+        .voltage_supply         = 25.0f,
+        .overvoltage_threshold  = 0.0f, // 0 = auto (1.20 * voltage_supply)
+        .undervoltage_threshold = 0.0f, // 0 = auto (0.70 * voltage_supply)
+        .current_limit_A        = 10.0f,
+        .speed_limit_rpm        = 0.0f, // 0 = auto (0.75 * Kv * Vmax)
+        .motor_max_temp_c       = 60.0f,
+        .mosfet_max_temp_c      = 70.0f,
+    },
+    .brake_chopper = BRAKE_CHOPPER_LAB_25V,
+    .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
+};
+
+/* NODE 4: */
+static const ControllerConfig_t PROFILE_NODE_4 = {
+    .node_id      = 4,
+    .name         = "NODE_4",
+    .encoder_type = ENCODER_INCREMENTAL,
+    .motor = {
+        .pole_pairs           = 20,
+        .torque_constant_kt   = 0.083f,
+        .velocity_constant_kv = 100.0f,
+        .align_voltage        = 0.5f,
+    },
+    .gains = {
+        .kp_id           = 0.008f,
+        .ki_id           = 10.0f,
+        .kp_iq           = 0.008f,
+        .ki_iq           = 10.0f,
+        .kp_speed        = 0.00089f,
+        .ki_speed        = 0.001f,
+        .kp_pos          = 10.0f,
+        .ki_pos          = 2.0f,
+        .pos_limit_rad_s = 1000.0f * 2.0f * (float)M_PI / 60.0f,
+        .kp_fw           = 0.09155f,
+        .ki_fw           = 1500.0f,
+        .limit_fw        = 0.5f,
+    },
+    .limits = {
+        .voltage_supply         = 25.0f,
+        .overvoltage_threshold  = 0.0f, // 0 = auto (1.20 * voltage_supply)
+        .undervoltage_threshold = 0.0f, // 0 = auto (0.70 * voltage_supply)
+        .current_limit_A        = 10.0f,
+        .speed_limit_rpm        = 0.0f, // 0 = auto (0.75 * Kv * Vmax)
+        .motor_max_temp_c       = 60.0f,
+        .mosfet_max_temp_c      = 70.0f,
+    },
+    .brake_chopper = BRAKE_CHOPPER_LAB_25V,
+    .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
+};
+
+/* NODE 5: */
+static const ControllerConfig_t PROFILE_NODE_5 = {
+    .node_id      = 5,
+    .name         = "NODE_5",
+    .encoder_type = ENCODER_INCREMENTAL,
+    .motor = {
+        .pole_pairs           = 20,
+        .torque_constant_kt   = 0.083f,
+        .velocity_constant_kv = 100.0f,
+        .align_voltage        = 0.5f,
+    },
+    .gains = {
+        .kp_id           = 0.008f,
+        .ki_id           = 10.0f,
+        .kp_iq           = 0.008f,
+        .ki_iq           = 10.0f,
+        .kp_speed        = 0.00089f,
+        .ki_speed        = 0.001f,
+        .kp_pos          = 10.0f,
+        .ki_pos          = 2.0f,
+        .pos_limit_rad_s = 1000.0f * 2.0f * (float)M_PI / 60.0f,
+        .kp_fw           = 0.09155f,
+        .ki_fw           = 1500.0f,
+        .limit_fw        = 0.5f,
+    },
+    .limits = {
+        .voltage_supply         = 25.0f,
+        .overvoltage_threshold  = 0.0f, // 0 = auto (1.20 * voltage_supply)
+        .undervoltage_threshold = 0.0f, // 0 = auto (0.70 * voltage_supply)
+        .current_limit_A        = 10.0f,
+        .speed_limit_rpm        = 0.0f, // 0 = auto (0.75 * Kv * Vmax)
+        .motor_max_temp_c       = 60.0f,
+        .mosfet_max_temp_c      = 70.0f,
+    },
+    .brake_chopper = BRAKE_CHOPPER_LAB_25V,
+    .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
+};
+
+/* Default configuration for M8325S */
+static const ControllerConfig_t PROFILE_M8325S = {
+    .node_id      = 1,
+    .name         = "M8325S template",
     .encoder_type = ENCODER_INCREMENTAL,
     .motor = {
         .pole_pairs           = 20,
@@ -160,48 +313,10 @@ static const ControllerConfig_t PROFILE_NODE_2 = {
     .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
 };
 
-/* NODE 3: Szablon 3 (np. D5312S) */
-static const ControllerConfig_t PROFILE_NODE_3 = {
-    .node_id      = 3,
-    .name         = "NODE_3 (D5312S template)",
-    .encoder_type = ENCODER_INCREMENTAL,
-    .motor = {
-        .pole_pairs           = 7,
-        .torque_constant_kt   = 0.025f,
-        .velocity_constant_kv = 330.0f,
-        .align_voltage        = 0.5f,
-    },
-    .gains = {
-        .kp_id           = 0.32f,
-        .ki_id           = 5.0f,
-        .kp_iq           = 0.32f,
-        .ki_iq           = 5.0f,
-        .kp_speed        = 0.00089f,
-        .ki_speed        = 0.001f,
-        .kp_pos          = 10.0f,
-        .ki_pos          = 2.0f,
-        .pos_limit_rad_s = 1000.0f * 2.0f * (float)M_PI / 60.0f,
-        .kp_fw           = 0.09155f,
-        .ki_fw           = 1500.0f,
-        .limit_fw        = 0.5f,
-    },
-    .limits = {
-        .voltage_supply         = 25.0f,
-        .overvoltage_threshold  = 0.0f,
-        .undervoltage_threshold = 0.0f,
-        .current_limit_A        = 10.0f,
-        .speed_limit_rpm        = 0.0f,
-        .motor_max_temp_c       = 60.0f,
-        .mosfet_max_temp_c      = 70.0f,
-    },
-    .brake_chopper = BRAKE_CHOPPER_DISABLED,
-    .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
-};
-
-/* NODE 4: Szablon 4 (np. TL50M10) */
-static const ControllerConfig_t PROFILE_NODE_4 = {
-    .node_id      = 4,
-    .name         = "NODE_4 (TL50M10 template)",
+/* Default configuration for TL50M10 */
+static const ControllerConfig_t PROFILE_TL50M10 = {
+    .node_id      = 1,
+    .name         = "TL50M10 template",
     .encoder_type = ENCODER_AS5048A_ABSOLUTE,
     .motor = {
         .pole_pairs           = 14,
@@ -236,10 +351,10 @@ static const ControllerConfig_t PROFILE_NODE_4 = {
     .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
 };
 
-/* NODE 5: Szablon 5 (np. GM2804) */
-static const ControllerConfig_t PROFILE_NODE_5 = {
-    .node_id      = 5,
-    .name         = "NODE_5 (GM2804 template)",
+/* Default configuration for GM2804 */
+static const ControllerConfig_t PROFILE_GM2804 = {
+    .node_id      = 1,
+    .name         = "GM2804 template",
     .encoder_type = ENCODER_AS5048A_ABSOLUTE,
     .motor = {
         .pole_pairs           = 7,
@@ -274,6 +389,44 @@ static const ControllerConfig_t PROFILE_NODE_5 = {
     .drv8353       = DRV8353_CFG_LOW_POWER_40V,
 };
 
+/* Default configuration for D5312S */
+static const ControllerConfig_t PROFILE_D5312S = {
+    .node_id      = 1,
+    .name         = "D5312S template",
+    .encoder_type = ENCODER_INCREMENTAL,
+    .motor = {
+        .pole_pairs           = 7,
+        .torque_constant_kt   = 0.025f,
+        .velocity_constant_kv = 330.0f,
+        .align_voltage        = 0.5f,
+    },
+    .gains = {
+        .kp_id           = 0.32f,
+        .ki_id           = 5.0f,
+        .kp_iq           = 0.32f,
+        .ki_iq           = 5.0f,
+        .kp_speed        = 0.00089f,
+        .ki_speed        = 0.001f,
+        .kp_pos          = 10.0f,
+        .ki_pos          = 2.0f,
+        .pos_limit_rad_s = 1000.0f * 2.0f * (float)M_PI / 60.0f,
+        .kp_fw           = 0.09155f,
+        .ki_fw           = 1500.0f,
+        .limit_fw        = 0.5f,
+    },
+    .limits = {
+        .voltage_supply         = 25.0f,
+        .overvoltage_threshold  = 0.0f,
+        .undervoltage_threshold = 0.0f,
+        .current_limit_A        = 10.0f,
+        .speed_limit_rpm        = 0.0f,
+        .motor_max_temp_c       = 60.0f,
+        .mosfet_max_temp_c      = 70.0f,
+    },
+    .brake_chopper = BRAKE_CHOPPER_DISABLED,
+    .drv8353       = DRV8353_CFG_HIGH_POWER_20V,
+};
+
 static inline const ControllerConfig_t *NodeProfiles_GetActive(void)
 {
 #if defined(NODE_PROFILE_1)
@@ -286,6 +439,14 @@ static inline const ControllerConfig_t *NodeProfiles_GetActive(void)
     return &PROFILE_NODE_4;
 #elif defined(NODE_PROFILE_5)
     return &PROFILE_NODE_5;
+#elif defined(NODE_PROFILE_GM2804)
+    return &PROFILE_GM2804;
+#elif defined(NODE_PROFILE_TL50M10)
+    return &PROFILE_TL50M10;
+#elif defined(NODE_PROFILE_D5312S)
+    return &PROFILE_D5312S;
+#elif defined(NODE_PROFILE_M8325S)
+    return &PROFILE_M8325S;
 #else
     #error "No NODE_PROFILE_x defined! Select a CMake preset (node1-debug .. node5-debug)."
 #endif

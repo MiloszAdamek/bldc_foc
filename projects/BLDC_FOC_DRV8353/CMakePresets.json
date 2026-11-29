@@ -26,6 +26,15 @@
             }
         },
         {
+            "name": "DS5312S-debug",
+            "displayName": "DS5312S (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_D5312S"
+            }
+        },
+        {
             "name": "node1-debug",
             "displayName": "Node 1 (Debug)",
             "inherits": "default",
