@@ -2,8 +2,7 @@
  * controller_config.h
  *
  * Runtime configuration structure for BLDC FOC controller.
- * Replaces compile-time #ifdef motor/node macros so all nodes share
- * identical foc_lib code and parameters can be updated at runtime (e.g. via CAN).
+ * Supports runtime parameter updates (e.g. via CAN) via a descriptor table.
  */
 
 #ifndef INC_CONTROLLER_CONFIG_H_
@@ -78,9 +77,40 @@ typedef struct
     DRV8353_Config_t     drv8353;
 } ControllerConfig_t;
 
+/* Dirty flags indicating which subsystems need re-initialization on Apply */
+#define CFG_DIRTY_NONE       0U
+#define CFG_DIRTY_GAINS      (1U << 0)
+#define CFG_DIRTY_LIMITS     (1U << 1)
+#define CFG_DIRTY_BRAKE      (1U << 2)
+#define CFG_DIRTY_DRV8353    (1U << 3)
+#define CFG_DIRTY_ENCODER    (1U << 4)
+#define CFG_DIRTY_ALIGNMENT  (1U << 5)
+#define CFG_DIRTY_ALL        (CFG_DIRTY_GAINS | CFG_DIRTY_LIMITS | CFG_DIRTY_BRAKE | \
+                              CFG_DIRTY_DRV8353 | CFG_DIRTY_ENCODER | CFG_DIRTY_ALIGNMENT)
+
+/* Value types & status codes matching stm32_can_lib/can_params.h */
+#define CFG_TYPE_FLOAT       0U
+#define CFG_TYPE_UINT32      1U
+#define CFG_TYPE_BOOL        2U
+
+#define CFG_STATUS_OK               0U
+#define CFG_STATUS_ERR_INVALID_ID   1U
+#define CFG_STATUS_ERR_NOT_IDLE     2U
+#define CFG_STATUS_ERR_OUT_OF_RANGE 3U
+#define CFG_STATUS_ERR_TYPE         4U
+#define CFG_STATUS_ERR_HW           5U
+
 extern ControllerConfig_t g_cfg;
 
 void ControllerConfig_Init(const ControllerConfig_t *profile);
+void ControllerConfig_FinalizeDefaults(void);
+void ControllerConfig_LoadDefaults(void);
+void ControllerConfig_Print(void);
+
+uint8_t ControllerConfig_SetParam(uint16_t param_id, uint8_t value_type, const uint8_t value[4], uint8_t out_value[4]);
+uint8_t ControllerConfig_GetParam(uint16_t param_id, uint8_t *out_type, uint8_t out_value[4]);
+uint32_t ControllerConfig_ConsumeDirtyMask(void);
+
 float ControllerConfig_GetCurrentSenseGain(void);
 float ControllerConfig_GetVoltageMax(void);
 

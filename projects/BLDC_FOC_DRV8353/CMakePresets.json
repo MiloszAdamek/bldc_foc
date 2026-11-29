@@ -90,6 +90,10 @@
             "configurePreset": "Release"
         },
         {
+            "name": "DS5312S-debug",
+            "configurePreset": "DS5312S-debug"
+        },
+        {
             "name": "node1-debug",
             "configurePreset": "node1-debug"
         },

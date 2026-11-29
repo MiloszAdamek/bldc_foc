@@ -73,7 +73,7 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 
 add_subdirectory(
-    "${CMAKE_CURRENT_SOURCE_DIR}/../Libs/stm32_can_lib"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../libs/stm32_can_lib"
     "${CMAKE_CURRENT_BINARY_DIR}/stm32_can_lib"
 )
 

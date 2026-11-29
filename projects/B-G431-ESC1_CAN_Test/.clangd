@@ -1,2 +1,6 @@
 CompileFlags:
   CompilationDatabase: build/Debug
+  Remove:
+    - -fstack-usage
+    - -mthumb-interwork
+    - -specs=*

@@ -6,6 +6,7 @@
  */
 
 #include "commander.h"
+#include "controller_config.h"
 #include "motor_control.h"
 #include "motor_control_faults.h"
 #include <stdio.h>
@@ -43,6 +44,7 @@ void Commander_Init(BoardHandleTypeDef* board) {
     printf(" R               		(Reboot Slave)\r\n");
 	printf(" C               		(Clear Faults)\r\n");
 	printf(" L <speed> <torque>		(Set Limits (rpm, A))\r\n");
+    printf(" I               		(Print Active Config)\r\n");
     printf("> ");
 }
 
@@ -134,6 +136,11 @@ static void process_command(char* cmd) {
 		case 'c': {
 			printf("CMD: Clear faults\r\n");
 			MotorControl_ClearFaults();
+			break;
+		}
+        case 'I': // Print active config
+		case 'i': {
+			ControllerConfig_Print();
 			break;
 		}
 		default:

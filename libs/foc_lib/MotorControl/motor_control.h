@@ -33,6 +33,13 @@ void MotorControl_RequestCalibration(void);
 
 void MotorControl_Process(void);
 
+typedef void (*MotorParam_ResponseCb_t)(uint16_t param_id, uint8_t status, uint8_t value_type, const uint8_t value[4]);
+void MotorControl_RegisterParamResponseCallback(MotorParam_ResponseCb_t cb);
+void MotorControl_OnCANSetParam(uint16_t param_id, uint8_t value_type, uint8_t flags, const uint8_t value[4]);
+void MotorControl_OnCANGetParam(uint16_t param_id);
+void MotorControl_OnCANConfigCmd(uint8_t cmd);
+uint8_t MotorControl_ApplyConfig(void);
+
 void MotorControl_Reboot(void);
 
 void MotorControl_SetState(MotorState_t new_state);

@@ -18,12 +18,14 @@
 #include "speed_estimator.h"
 #include "position_control.h"
 #include "as5048a.h"
+#include "encoder.h"
 #include "encoder_hub.h"
 #include "svpwm.h"
 #include "current_sense.h"
 // #include "voltage_sense.h"
 #include "slow_adc.h"
 #include "stdio.h"
+#include "string.h"
 #include "brake_chopper.h"
 
 #define ENCODER_TIMEOUT_LIMIT 100
@@ -41,6 +43,32 @@ static ControlAlgorithm_t active_algorithm;
 
 volatile MotorState_t g_motor_state = STATE_IDLE;
 static volatile bool g_calib_requested = false;
+
+/* ISR-safe ring buffer for CAN parameter requests */
+#define PARAM_REQ_QUEUE_SIZE 16U
+
+typedef enum
+{
+    PARAM_REQ_SET = 0,
+    PARAM_REQ_GET = 1,
+    PARAM_REQ_CMD = 2
+} ParamReqKind_t;
+
+typedef struct
+{
+    uint8_t  kind;
+    uint16_t param_id;
+    uint8_t  value_type;
+    uint8_t  flags;
+    uint8_t  value[4];
+} ParamReq_t;
+
+static volatile ParamReq_t s_param_queue[PARAM_REQ_QUEUE_SIZE];
+static volatile uint8_t s_param_q_head = 0;
+static volatile uint8_t s_param_q_tail = 0;
+static MotorParam_ResponseCb_t s_param_resp_cb = NULL;
+
+static void MotorControl_ProcessParamQueue(void);
 
 extern volatile MotorFaults_t g_motor_faults;
 
@@ -154,8 +182,189 @@ void MotorControl_RequestCalibration(void)
     g_calib_requested = true;
 }
 
+void MotorControl_RegisterParamResponseCallback(MotorParam_ResponseCb_t cb)
+{
+    s_param_resp_cb = cb;
+}
+
+static void prv_enqueue_param_req(const ParamReq_t *req)
+{
+    uint8_t next = (uint8_t)((s_param_q_head + 1U) % PARAM_REQ_QUEUE_SIZE);
+    if (next == s_param_q_tail)
+    {
+        return; // Queue full
+    }
+    s_param_queue[s_param_q_head] = *req;
+    __DMB();
+    s_param_q_head = next;
+}
+
+void MotorControl_OnCANSetParam(uint16_t param_id, uint8_t value_type, uint8_t flags, const uint8_t value[4])
+{
+    ParamReq_t req = {
+        .kind       = PARAM_REQ_SET,
+        .param_id   = param_id,
+        .value_type = value_type,
+        .flags      = flags,
+        .value      = {0}
+    };
+    if (value != NULL)
+    {
+        memcpy(req.value, value, 4);
+    }
+    prv_enqueue_param_req(&req);
+}
+
+void MotorControl_OnCANGetParam(uint16_t param_id)
+{
+    ParamReq_t req = {
+        .kind     = PARAM_REQ_GET,
+        .param_id = param_id
+    };
+    prv_enqueue_param_req(&req);
+}
+
+void MotorControl_OnCANConfigCmd(uint8_t cmd)
+{
+    ParamReq_t req = {
+        .kind     = PARAM_REQ_CMD,
+        .param_id = (uint16_t)cmd
+    };
+    prv_enqueue_param_req(&req);
+}
+
+uint8_t MotorControl_ApplyConfig(void)
+{
+    if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
+    {
+        return CFG_STATUS_ERR_NOT_IDLE;
+    }
+
+    uint32_t dirty = ControllerConfig_ConsumeDirtyMask();
+    ControllerConfig_FinalizeDefaults();
+
+    if (dirty & CFG_DIRTY_LIMITS)
+    {
+        g_limits.speed_limit_rpm = g_cfg.limits.speed_limit_rpm;
+        g_limits.torque_limit_A  = g_cfg.limits.current_limit_A;
+        g_limits.torque_limit_Nm = g_cfg.limits.current_limit_A * g_cfg.motor.torque_constant_kt;
+    }
+
+    if (dirty & (CFG_DIRTY_GAINS | CFG_DIRTY_LIMITS))
+    {
+        if (active_algorithm.Init)
+        {
+            active_algorithm.Init(active_algorithm.ctx);
+        }
+        SpeedController_Init();
+        PositionController_Init(POSITION_UNIT_RAD);
+    }
+
+    if (dirty & CFG_DIRTY_DRV8353)
+    {
+        DRV8353_Config_t drv_cfg = g_cfg.drv8353;
+        drv_cfg.pwm_mode = (DRV8353_PWM_Mode_t)board.powerstage.pwm_mode;
+        DRV8353_SetOutputState(&board.powerstage.drv, DRV_OUTPUT_COAST);
+        if (DRV8353_InitConfig(&board.powerstage.drv, &drv_cfg) != DRV8353_OK ||
+            DRV8353_VerifyConfig(&board.powerstage.drv, &drv_cfg) != DRV8353_OK)
+        {
+            return CFG_STATUS_ERR_HW;
+        }
+        CurrentSense_UpdateADCCoefficient(board.vdd_voltage);
+    }
+
+    if (dirty & CFG_DIRTY_ENCODER)
+    {
+        board.encoder_type = g_cfg.encoder_type;
+        Encoder_Init();
+        MotorAlignment_Reset();
+    }
+    else if (dirty & CFG_DIRTY_ALIGNMENT)
+    {
+        MotorAlignment_Reset();
+    }
+
+    if (dirty & CFG_DIRTY_BRAKE)
+    {
+        if (g_cfg.brake_chopper.enabled)
+        {
+            BrakeChopper_Init();
+        }
+        else if (board.htim_brake_chopper != NULL)
+        {
+            __HAL_TIM_SET_COMPARE(board.htim_brake_chopper, TIM_CHANNEL_1, 0);
+            HAL_TIM_PWM_Stop(board.htim_brake_chopper, TIM_CHANNEL_1);
+            HAL_TIM_Base_Stop_IT(board.htim_brake_chopper);
+        }
+    }
+
+    return CFG_STATUS_OK;
+}
+
+static void MotorControl_ProcessParamQueue(void)
+{
+    while (s_param_q_tail != s_param_q_head)
+    {
+        ParamReq_t req = s_param_queue[s_param_q_tail];
+        __DMB();
+        s_param_q_tail = (uint8_t)((s_param_q_tail + 1U) % PARAM_REQ_QUEUE_SIZE);
+
+        uint8_t resp_val[4] = {0};
+        uint8_t resp_type = req.value_type;
+        uint8_t status = CFG_STATUS_OK;
+
+        if (req.kind == PARAM_REQ_SET)
+        {
+            if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
+            {
+                status = CFG_STATUS_ERR_NOT_IDLE;
+            }
+            else
+            {
+                status = ControllerConfig_SetParam(req.param_id, req.value_type, req.value, resp_val);
+                if (status == CFG_STATUS_OK && (req.flags & 0x01U))
+                {
+                    status = MotorControl_ApplyConfig();
+                }
+            }
+        }
+        else if (req.kind == PARAM_REQ_GET)
+        {
+            status = ControllerConfig_GetParam(req.param_id, &resp_type, resp_val);
+        }
+        else if (req.kind == PARAM_REQ_CMD)
+        {
+            resp_type = CFG_TYPE_UINT32;
+            if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
+            {
+                status = CFG_STATUS_ERR_NOT_IDLE;
+            }
+            else if (req.param_id == 1U) // CAN_CONFIG_CMD_APPLY
+            {
+                status = MotorControl_ApplyConfig();
+            }
+            else if (req.param_id == 2U) // CAN_CONFIG_CMD_LOAD_DEFAULTS
+            {
+                ControllerConfig_LoadDefaults();
+                status = MotorControl_ApplyConfig();
+            }
+            else
+            {
+                status = CFG_STATUS_ERR_INVALID_ID;
+            }
+        }
+
+        if (s_param_resp_cb != NULL)
+        {
+            s_param_resp_cb(req.param_id, status, resp_type, resp_val);
+        }
+    }
+}
+
 void MotorControl_Process(void)
 {
+    MotorControl_ProcessParamQueue();
+
     if (!g_calib_requested)
         return;
 

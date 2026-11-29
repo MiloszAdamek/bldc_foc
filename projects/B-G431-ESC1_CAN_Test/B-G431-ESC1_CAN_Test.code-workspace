@@ -4,8 +4,13 @@
 			"path": "."
 		},
 		{
-			"path": "../Libs"
+			"path": "../../libs"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"clangd.arguments": [
+			"--compile-commands-dir=${workspaceFolder}/build/Debug",
+			"--query-driver=*arm-none-eabi-*"
+		]
+	}
 }

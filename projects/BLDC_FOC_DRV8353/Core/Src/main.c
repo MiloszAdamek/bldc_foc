@@ -134,7 +134,11 @@ BoardHandleTypeDef board = {
       .set_torque_limit_A = MotorControl_SetTorqueLimit_A,
       .set_torque_limit_Nm = MotorControl_SetTorqueLimit_Nm,
 
-      .set_watchdog_timeout = MotorControl_SetWatchdog
+      .set_watchdog_timeout = MotorControl_SetWatchdog,
+
+      .set_param = MotorControl_OnCANSetParam,
+      .get_param = MotorControl_OnCANGetParam,
+      .config_cmd = MotorControl_OnCANConfigCmd
   };
   
 #endif
@@ -246,6 +250,7 @@ int main(void)
 
   #if defined(USE_CAN_INTERFACE)
 
+    MotorControl_RegisterParamResponseCallback(CAN_Slave_SendParamResponse);
     CAN_Slave_Init(&hfdcan1, g_cfg.node_id, &can_callbacks);
 
   #endif
