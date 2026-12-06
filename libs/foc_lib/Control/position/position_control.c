@@ -8,6 +8,7 @@
 #include "speed_control.h"
 #include "foc_utils.h"
 #include "encoder_hub.h"
+#include "motor_alignment.h"
 #include "math_consts.h"
 #include "config.h"
 #include "controller_config.h"
@@ -29,11 +30,15 @@ volatile float position_current_pos;
 static float PositionController_GetPosition(void)
 {
 	AngleSnapshot_t snap = EncoderHub_GetAngleSnapshot();
+    // Pozycja w układzie osi elektrycznej (+velocity_ref zawsze zwiększa theta_foc)
+    float theta_foc = (g_motor_calib.direction >= 0)
+                    ? snap.theta_mech
+                    : normalize_angle(-snap.theta_mech);
 
     if (position_unit == POSITION_UNIT_RAD)
-        return snap.theta_mech;
+        return theta_foc;
     else
-        return snap.theta_mech * RAD_TO_DEG;
+        return theta_foc * RAD_TO_DEG;
 }
 
 void PositionController_Init(PositionUnit_t unit)

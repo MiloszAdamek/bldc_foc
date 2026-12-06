@@ -32,4 +32,9 @@ uint32_t ControllerConfig_ConsumeDirtyMask(void);
 float ControllerConfig_GetCurrentSenseGain(void);
 float ControllerConfig_GetVoltageMax(void);
 
+static inline float ControllerConfig_GetDirectionSign(void)
+{
+    return g_cfg.motor.invert_direction ? -1.0f : 1.0f;
+}
+
 #endif /* INC_CONTROLLER_CONFIG_H_ */

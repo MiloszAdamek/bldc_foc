@@ -128,7 +128,7 @@ static inline void MotorControl_LogCubeMonitor(const Motor_Measurements_t *meas)
     monitor_data.current_c      = meas->currents.c;
     monitor_data.theta_el       = meas->theta_el;
     monitor_data.theta_mech     = meas->theta_mech;
-    monitor_data.speed          = meas->omega_mech_rpm;
+    monitor_data.speed          = (float)g_motor_calib.direction * meas->omega_mech_rpm;
     monitor_data.speed_ref      = g_ref.speed_ref;
 
     monitor_data.id             = g_telem.id_meas;
@@ -480,9 +480,12 @@ void MotorControl_SetPosition(float position)
 	// WYŁĄCZ rampę momentu (pracuje regulator pozycji i prędkości)
     g_ref.iq_ramp_enabled = false;
 
-	g_ref.position_ref = position;
+    float pos_foc = g_cfg.motor.invert_direction
+                  ? normalize_angle(-position)
+                  : normalize_angle(position);
+	g_ref.position_ref = pos_foc;
     PositionController_Reset();
-    PositionController_SetTarget(position); // Aktywacja rampy tylko przy zmianie wartości zadanej w wierszu poleceń
+    PositionController_SetTarget(pos_foc); // Aktywacja rampy tylko przy zmianie wartości zadanej w wierszu poleceń
     g_motor_state = STATE_RUN;
 }
 
@@ -504,10 +507,9 @@ void MotorControl_SetSpeed(float rpm)
 
 	// WYŁĄCZ rampę momentu (pracuje tylko rampa regulatora prędkości)
     g_ref.iq_ramp_enabled = false;
-	g_ref.speed_ref = rpm;
-    
-    // SpeedController_SetTarget(rpm);
-    g_ref.speed_ref = clampf(rpm, -g_limits.speed_limit_rpm, g_limits.speed_limit_rpm);
+
+    float rpm_foc = rpm * ControllerConfig_GetDirectionSign();
+    g_ref.speed_ref = clampf(rpm_foc, -g_limits.speed_limit_rpm, g_limits.speed_limit_rpm);
 
     SpeedController_SetTarget_Ramp(g_ref.speed_ref); // Aktywacja rampy tylko przy zmianie wartości zadanej w wierszu poleceń
     g_motor_state = STATE_RUN;
@@ -532,7 +534,7 @@ void MotorControl_SetTorque_Iq(float iq)
 	// Włącz rampę momentu
     g_ref.iq_ramp_enabled = true;
 
-	g_ref.torque_iq_ref = iq; // Algorytm sam zajmie się rampą wewnątrz swojej funkcji Update()
+	g_ref.torque_iq_ref = iq * ControllerConfig_GetDirectionSign(); // Algorytm sam zajmie się rampą wewnątrz swojej funkcji Update()
     g_motor_state = STATE_RUN;
 }
 

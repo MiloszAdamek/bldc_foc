@@ -16,7 +16,7 @@
 /* Last 4 KB of 512 KB STM32G474RE Flash (reserved in STM32G474XX_FLASH.ld) */
 #define CFG_FLASH_ADDR     0x0807F000UL
 #define CFG_FLASH_MAGIC    0x464F4331UL  /* "FOC1" */
-#define CFG_FLASH_VERSION  1U
+#define CFG_FLASH_VERSION  2U
 
 typedef struct
 {
@@ -493,12 +493,13 @@ void ControllerConfig_Print(void)
     printf("\r\n=== Active ControllerConfig (CAN ID: %u, %s) ===\r\n",
            (unsigned int)g_cfg.node_id,
            g_cfg.name ? g_cfg.name : "UNNAMED");
-    printf("Encoder: %s | Poles: %u | Kt: %.4f | Kv: %.1f | AlignV: %.2f V\r\n",
+    printf("Encoder: %s | Poles: %u | Kt: %.4f | Kv: %.1f | AlignV: %.2f V | InvertDir: %s\r\n",
            (g_cfg.encoder_type == ENCODER_INCREMENTAL) ? "INCREMENTAL" : "AS5048A",
            (unsigned int)g_cfg.motor.pole_pairs,
            g_cfg.motor.torque_constant_kt,
            g_cfg.motor.velocity_constant_kv,
-           g_cfg.motor.align_voltage);
+           g_cfg.motor.align_voltage,
+           g_cfg.motor.invert_direction ? "YES" : "NO");
     printf("Gains Id/Iq : Kp=%.4f Ki=%.2f | Kp=%.4f Ki=%.2f\r\n",
            g_cfg.gains.kp_id, g_cfg.gains.ki_id,
            g_cfg.gains.kp_iq, g_cfg.gains.ki_iq);

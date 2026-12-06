@@ -8,6 +8,7 @@
 #include "speed_control.h"
 #include "foc_utils.h"
 #include "speed_estimator.h"
+#include "motor_alignment.h"
 #include "config.h"
 #include "controller_config.h"
 
@@ -43,9 +44,9 @@ void SpeedController_Update(Motor_References_t *ref)
                    ? speed_ramp_out
                    : speed_ref_rpm;
 
-    float estimated_speed_rpm = SpeedEstimator_GetOmegaRPM();
-    // float error = g_speed_target - estimated_speed_rpm;
-	g_speed_error = g_speed_target - estimated_speed_rpm;
+    // Prędkość w układzie osi elektrycznej (+iq zawsze zwiększa omega_foc_rpm)
+    float estimated_speed_rpm = (float)g_motor_calib.direction * SpeedEstimator_GetOmegaRPM();
+    g_speed_error = g_speed_target - estimated_speed_rpm;
 
     float iq_ref = pi_control(&pi_speed, g_speed_error);
 
@@ -56,7 +57,7 @@ void SpeedController_Update(Motor_References_t *ref)
 void SpeedController_SetTarget_Ramp(float new_target_rpm)
 {
 	speed_mode = SPEED_MODE_RAMP;
-	speed_ramp_out = SpeedEstimator_GetOmegaRPM(); //start rampy od aktualnej prędkości
+	speed_ramp_out = (float)g_motor_calib.direction * SpeedEstimator_GetOmegaRPM(); // start rampy od aktualnej prędkości w układzie FOC
     speed_ref_rpm = new_target_rpm;
     speed_ramp_active = true;
 }

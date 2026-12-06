@@ -7,6 +7,9 @@
 
 
 #include "motor_control.h"
+#include "motor_alignment.h"
+#include "controller_config.h"
+#include "foc_utils.h"
 #include "math_consts.h"
 #include "motor_control_faults.h"
 
@@ -68,9 +71,13 @@ void MotorControl_GetCANTelemetry(float *pos_rev, float *vel_rpm)
     // Wyjście z sekcji krytycznej
     __set_PRIMASK(primask);
 
+    // Konwersja z surowego układu enkodera na układ robota/użytkownika (calib.direction * invert_direction)
+    float total_sign = (float)g_motor_calib.direction * ControllerConfig_GetDirectionSign();
+    float pos_user_rad = (total_sign >= 0.0f) ? temp_pos_rad : normalize_angle(-temp_pos_rad);
+
     // Konwersja z radianów na obroty (0.0 - 1.0)
-    *pos_rev = temp_pos_rad / TWO_PI; 
-    *vel_rpm = temp_vel_rpm;
+    *pos_rev = pos_user_rad / TWO_PI;
+    *vel_rpm = total_sign * temp_vel_rpm;
 }
 
 void MotorControl_GetCANHeartbeat(uint16_t *state, uint16_t *faults)
