@@ -10,6 +10,7 @@
 #include "motor_alignment.h"
 #include "motor_types.h"
 #include "motor_control_faults.h"
+#include "motor_step_test.h"
 #include "config.h"
 #include "controller_config.h"
 #include "board.h"
@@ -469,6 +470,9 @@ void MotorControl_Process(void)
 
 void MotorControl_Stop(void)
 {
+    MotorStepTest_Abort();
+    g_ref.torque_id_ref = 0.0f;
+    g_ref.torque_iq_ref = 0.0f;
 	Board_StopMotor(&board);
 	// Board_StopPeripherals(&board);
     if (active_algorithm.Stop) {
@@ -485,6 +489,7 @@ void MotorControl_Reset(void)
     speed_loop_enabled = false;
     position_loop_enabled = false;
     
+    g_ref.torque_id_ref = 0.0f;
     g_ref.torque_iq_ref = 0.0f;
     g_ref.speed_ref = 0.0f;
     g_ref.position_ref = 0.0f;
@@ -511,6 +516,7 @@ void MotorControl_SetPosition(float position)
 
 	// WYŁĄCZ rampę momentu (pracuje regulator pozycji i prędkości)
     g_ref.iq_ramp_enabled = false;
+    g_ref.torque_id_ref = 0.0f;
 
     float pos_foc = g_cfg.motor.invert_direction
                   ? normalize_angle(-position)
@@ -539,6 +545,7 @@ void MotorControl_SetSpeed(float rpm)
 
 	// WYŁĄCZ rampę momentu (pracuje tylko rampa regulatora prędkości)
     g_ref.iq_ramp_enabled = false;
+    g_ref.torque_id_ref = 0.0f;
 
     float rpm_foc = rpm * ControllerConfig_GetDirectionSign();
     g_ref.speed_ref = clampf(rpm_foc, -g_limits.speed_limit_rpm, g_limits.speed_limit_rpm);
@@ -565,6 +572,7 @@ void MotorControl_SetTorque_Iq(float iq)
 
 	// Włącz rampę momentu
     g_ref.iq_ramp_enabled = true;
+    g_ref.torque_id_ref = 0.0f;
 
 	g_ref.torque_iq_ref = iq * ControllerConfig_GetDirectionSign(); // Algorytm sam zajmie się rampą wewnątrz swojej funkcji Update()
     g_motor_state = STATE_RUN;
@@ -616,6 +624,7 @@ void MotorControl_SetTorqueLimit_A(float torque_limit_A)
 
 static inline void MotorControl_BuildReferences(Motor_References_t *ref)
 {
+    ref->torque_id_ref   = g_ref.torque_id_ref;
     ref->torque_iq_ref   = g_ref.torque_iq_ref;
     ref->speed_ref       = g_ref.speed_ref;
     ref->position_ref    = g_ref.position_ref;
@@ -698,6 +707,95 @@ void MotorControl_CheckFaults(void)
     }
 }
 
+void MotorControl_RunStepTest(StepAxis_t axis, float amplitude_A, uint16_t duration_ms, bool dump_csv)
+{
+    if (g_motor_state == STATE_FAULT)
+    {
+        printf("StepTest rejected: active faults (0x%04X). Run 'C' first.\r\n", (unsigned int)g_motor_faults);
+        return;
+    }
+    if (g_motor_state == STATE_ALIGNMENT)
+    {
+        printf("StepTest rejected: alignment in progress.\r\n");
+        return;
+    }
+    if (!MotorAlignment_IsAligned())
+    {
+        printf("StepTest rejected: motor not aligned. Run 'A' first.\r\n");
+        return;
+    }
+    if (fabsf(amplitude_A) < 0.05f)
+    {
+        printf("StepTest rejected: amplitude must be >= 0.05 A.\r\n");
+        return;
+    }
+
+    float max_i = g_limits.torque_limit_A;
+    if (fabsf(amplitude_A) > max_i)
+    {
+        float clamped = (amplitude_A > 0.0f) ? max_i : -max_i;
+        printf("StepTest: clamping %.2f A -> %.2f A (Imax limit)\r\n", amplitude_A, clamped);
+        amplitude_A = clamped;
+    }
+
+    bool was_idle = (g_motor_state == STATE_IDLE);
+
+    speed_loop_enabled    = false;
+    position_loop_enabled = false;
+    g_ref.iq_ramp_enabled = false;
+    g_ref.torque_id_ref   = 0.0f;
+    g_ref.torque_iq_ref   = 0.0f;
+
+    if (was_idle)
+    {
+        MotorControl_Start();
+        if (g_motor_state != STATE_RUN)
+        {
+            printf("StepTest failed: motor did not enter RUN state (faults=0x%04X).\r\n", (unsigned int)g_motor_faults);
+            return;
+        }
+        HAL_Delay(5);
+        MotorControl_OnFaultDetected();
+        if (g_motor_state != STATE_RUN)
+        {
+            printf("StepTest aborted during startup (faults=0x%04X).\r\n", (unsigned int)g_motor_faults);
+            return;
+        }
+    }
+
+    MotorStepTest_Arm(axis, amplitude_A, duration_ms);
+
+    uint32_t t0 = HAL_GetTick();
+    while (!MotorStepTest_IsDone())
+    {
+        MotorControl_OnFaultDetected();
+        if ((HAL_GetTick() - t0) > 250U)
+        {
+            MotorStepTest_Abort();
+            printf("StepTest: Timeout waiting for 10 kHz ISR!\r\n");
+            break;
+        }
+    }
+
+    g_ref.torque_id_ref = 0.0f;
+    g_ref.torque_iq_ref = 0.0f;
+    MotorControl_OnFaultDetected();
+
+    if (was_idle && g_motor_state != STATE_FAULT)
+    {
+        MotorControl_Stop();
+    }
+
+    if (dump_csv)
+    {
+        MotorStepTest_PrintCSV();
+    }
+    else
+    {
+        MotorStepTest_PrintReport();
+    }
+}
+
 void MotorControl_OnCurrentSampleISR(void)
 {	
 	if (!MotorControl_BuildMeasurements(&meas))
@@ -706,6 +804,8 @@ void MotorControl_OnCurrentSampleISR(void)
 	}
 
     MotorControl_ProcessControlFaults(&meas);
+
+    MotorStepTest_PreUpdateISR(&g_ref, g_motor_state);
 
 	MotorControl_BuildReferences(&ref);
 
@@ -731,6 +831,8 @@ void MotorControl_OnCurrentSampleISR(void)
             &g_telem
         );
     }
+
+    MotorStepTest_PostUpdateISR(&g_telem, meas.v_bus, g_motor_state);
 
     g_telem.theta_mech = meas.theta_mech;
     g_telem.omega_mech_rpm = meas.omega_mech_rpm;

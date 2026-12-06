@@ -36,6 +36,7 @@ target_sources(foc_lib PRIVATE
     MotorControl/motor_control_callbacks.c
     MotorControl/motor_alignment.c
     MotorControl/motor_control_faults.c
+    MotorControl/motor_step_test.c
 )
 
 target_include_directories(foc_lib PUBLIC

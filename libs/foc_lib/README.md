@@ -49,8 +49,12 @@ Sterownik pracuje w 4 aktywnych stanach (`g_motor_state`):
 | `P <rad>` | Zadaj pozycję [rad] |
 | `L <rpm> <amps>` | Ustaw limity prędkości i prądu |
 | `I` | Wypisz aktywną konfigurację (`ControllerConfig_Print()`) |
+| `G <name\|hex\|list>` | Odczytaj parametr (lub wypisz listę parametrów) |
+| `M <name\|hex> <val>` | Zmień parametr w RAM i zaaplikuj (tylko poza `RUN`/`ALIGNMENT`) |
+| `U <profil\|list>` | Załaduj profil z `motor_driver_config` do RAM i zaaplikuj |
 | `S` | Zapisz pełną aktywną konfigurację do Flasha (tylko poza `RUN`/`ALIGNMENT`) |
 | `D` | Przywróć domyślny preset z kompilacji i wykasuj stronę konfiguracji we Flashu |
+| `step <d\|q> <A> [ms] [csv]` | Test odpowiedzi skokowej pętli prądu 10 kHz (metryki + wykres ASCII; `step csv` zrzuca ostatni bufor) |
 | `F` | Wypisz aktywne błędy |
 | `C` | Kasuj błędy (`Clear Faults`) |
 | `R` | Restart MCU |

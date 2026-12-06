@@ -125,6 +125,7 @@ void Commander_Init(BoardHandleTypeDef* board) {
     printf(" U <profile|list>		(Load Profile to RAM + Apply)\r\n");
     printf(" S               		(Save Full Config to Flash)\r\n");
     printf(" D               		(Load Default Config & Erase Flash)\r\n");
+    printf(" step <d|q> <A> [ms] [csv] (10kHz Current Step Response; 'step csv' dumps last)\r\n");
     printf("> ");
 }
 
@@ -149,8 +150,59 @@ static void process_command(char* cmd) {
         return;
     }
 
+    char* args = strtok(NULL, ""); // Pobierz resztę stringa jako argumenty
+
+    if (prv_streq_nocase(command_token, "step")) {
+        char *tok1 = strtok(args, " ");
+        if (tok1 == NULL) {
+            printf("Usage:\r\n");
+            printf("  step d <A> [ms] [csv]  (Id step - rotor stays still, safest for PI tuning)\r\n");
+            printf("  step q <A> [ms] [csv]  (Iq step - produces torque!)\r\n");
+            printf("  step csv               (Dump last captured 10kHz buffer as CSV)\r\n");
+            return;
+        }
+        if (prv_streq_nocase(tok1, "csv")) {
+            MotorStepTest_PrintCSV();
+            return;
+        }
+
+        StepAxis_t axis;
+        if (prv_streq_nocase(tok1, "d") || prv_streq_nocase(tok1, "id")) {
+            axis = STEP_AXIS_ID;
+        } else if (prv_streq_nocase(tok1, "q") || prv_streq_nocase(tok1, "iq")) {
+            axis = STEP_AXIS_IQ;
+        } else {
+            printf("Error: Unknown axis '%s' (use 'd', 'q', or 'csv')\r\n", tok1);
+            return;
+        }
+
+        char *tok_amp = strtok(NULL, " ");
+        if (tok_amp == NULL) {
+            printf("Error: Missing current amplitude (e.g., 'step d 5' or 'step d 5 15 csv')\r\n");
+            return;
+        }
+        float amp = (float)atof(tok_amp);
+        uint16_t duration_ms = 15U;
+        bool dump_csv = false;
+
+        char *opt = strtok(NULL, " ");
+        while (opt != NULL) {
+            if (prv_streq_nocase(opt, "csv")) {
+                dump_csv = true;
+            } else {
+                int ms = atoi(opt);
+                if (ms > 0) {
+                    duration_ms = (uint16_t)ms;
+                }
+            }
+            opt = strtok(NULL, " ");
+        }
+
+        MotorControl_RunStepTest(axis, amp, duration_ms, dump_csv);
+        return;
+    }
+
     char command_char = command_token[0];
-	char* args = strtok(NULL, ""); // Pobierz resztę stringa jako argumenty
 	switch(command_char){
 		case 'P':
 		case 'p': {

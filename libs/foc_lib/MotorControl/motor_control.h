@@ -10,6 +10,7 @@
 
 #include "board.h"
 #include "motor_types.h"
+#include "motor_step_test.h"
 
 extern BoardHandleTypeDef board;
 
@@ -72,5 +73,7 @@ void MotorControl_GetCANHeartbeat(uint16_t *state, uint16_t *faults);
 void MotorControl_GetMeasurements(Motor_Measurements_t *meas);
 
 void MotorControl_CheckFaults(void);
+
+void MotorControl_RunStepTest(StepAxis_t axis, float amplitude_A, uint16_t duration_ms, bool dump_csv);
 
 #endif /* INC_MOTOR_CONTROL_H_ */

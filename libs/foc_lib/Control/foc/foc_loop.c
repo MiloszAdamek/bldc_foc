@@ -165,10 +165,14 @@ static void FOC_Update(void *ctx, const Motor_Measurements_t *meas, const Motor_
     float v_max_sq = v_max * v_max;
 
     #ifdef ENABLE_FIELD_WEAKENING
-        // FOC_FieldWeakingVoltage(state, v_max_sq);
-        FOC_FieldWeakingSpeed(state, meas->omega_mech_rpm);
+        if (ref->torque_id_ref != 0.0f) {
+            state->id_setpoint = ref->torque_id_ref;
+        } else {
+            // FOC_FieldWeakingVoltage(state, v_max_sq);
+            FOC_FieldWeakingSpeed(state, meas->omega_mech_rpm);
+        }
     #else
-        state->id_setpoint = 0.0f;
+        state->id_setpoint = ref->torque_id_ref;
     #endif
 
     #ifdef ENABLE_CURRENT_LIMIT
@@ -277,7 +281,7 @@ static inline void FOC_CurrentLimit(PI_FOC_State_t *state)
 {   
     const float i_max_sq = g_limits.torque_limit_A * g_limits.torque_limit_A;
 
-    state->id_setpoint = clampf(state->id_setpoint, -g_limits.torque_limit_A, 0.0f);
+    state->id_setpoint = clampf(state->id_setpoint, -g_limits.torque_limit_A, g_limits.torque_limit_A);
     state->iq_setpoint = clampf(state->iq_setpoint, -g_limits.torque_limit_A, g_limits.torque_limit_A);
 
     float id_sq = state->id_setpoint * state->id_setpoint;

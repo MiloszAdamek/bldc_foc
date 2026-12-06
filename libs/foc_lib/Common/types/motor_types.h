@@ -47,6 +47,7 @@ typedef struct {
 } Motor_Measurements_t;
 
 typedef struct {
+    float torque_id_ref;
     float torque_iq_ref;
     float speed_ref;
     float position_ref;
