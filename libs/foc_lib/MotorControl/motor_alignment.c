@@ -83,11 +83,24 @@ bool MotorAlignment_AlignSensor(void)
 
     printf("Krok 1: Wykrywanie kierunku...\n");
 
+    float start_angle = MotorAlignment_GetAngle();
+    float prev_angle  = start_angle;
+    float fwd_delta   = 0.0f;
+
     // Ruch w przód
     for (int i = 0; i <= steps; i++) {
         float theta = _3PI_2 + (i * (sweep_angle / steps));
         MotorAlignment_SetPhaseVoltage(0, g_cfg.motor.align_voltage, theta);
         HAL_Delay(3);
+
+        float cur = MotorAlignment_GetAngle();
+        if (cur >= 0.0f && prev_angle >= 0.0f) {
+            float d = cur - prev_angle;
+            if (d < -M_PI) d += M_TWOPI;
+            if (d >  M_PI) d -= M_TWOPI;
+            fwd_delta += d;
+            prev_angle = cur;
+        }
     }
     HAL_Delay(200);
 
@@ -97,12 +110,30 @@ bool MotorAlignment_AlignSensor(void)
         printf("Błąd: odczyt kąta (mid)\n");
         return (g_motor_calib.aligned = false);
     }
+    if (prev_angle >= 0.0f) {
+        float d = mid_angle - prev_angle;
+        if (d < -M_PI) d += M_TWOPI;
+        if (d >  M_PI) d -= M_TWOPI;
+        fwd_delta += d;
+        prev_angle = mid_angle;
+    }
+
+    float bwd_delta = 0.0f;
 
     // Ruch w tył
     for (int i = steps; i >= 0; i--) {
         float theta = _3PI_2 + (i * (sweep_angle / steps));
         MotorAlignment_SetPhaseVoltage(0, g_cfg.motor.align_voltage, theta);
-        HAL_Delay(2);
+        HAL_Delay(3);
+
+        float cur = MotorAlignment_GetAngle();
+        if (cur >= 0.0f && prev_angle >= 0.0f) {
+            float d = cur - prev_angle;
+            if (d < -M_PI) d += M_TWOPI;
+            if (d >  M_PI) d -= M_TWOPI;
+            bwd_delta += d;
+            prev_angle = cur;
+        }
     }
     HAL_Delay(200);
 
@@ -112,13 +143,24 @@ bool MotorAlignment_AlignSensor(void)
         printf("Błąd: odczyt kąta (end)\n");
         return (g_motor_calib.aligned = false);
     }
+    if (prev_angle >= 0.0f) {
+        float d = end_angle - prev_angle;
+        if (d < -M_PI) d += M_TWOPI;
+        if (d >  M_PI) d -= M_TWOPI;
+        bwd_delta += d;
+    }
+
+    float expected_rad = sweep_angle / (float)g_cfg.motor.pole_pairs;
+    printf("Align diag: start=%.3f mid=%.3f end=%.3f | fwd=%+.3f bwd=%+.3f (expected %.3f rad)\n",
+           start_angle, mid_angle, end_angle, fwd_delta, bwd_delta, expected_rad);
 
     float moved = mid_angle - end_angle;
     if (moved < -M_PI) moved += M_TWOPI;
     if (moved >  M_PI) moved -= M_TWOPI;
 
     if (fabsf(moved) < 0.2f) {
-        printf("Błąd: silnik nie poruszył się!\n");
+        printf("Błąd: silnik nie poruszył się! (moved=%.4f rad, align_v=%.2f V)\n",
+               moved, g_cfg.motor.align_voltage);
         return (g_motor_calib.aligned = false);
     }
 

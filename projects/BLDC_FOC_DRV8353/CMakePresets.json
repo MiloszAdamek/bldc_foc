@@ -44,6 +44,15 @@
             }
         },
         {
+            "name": "Kukirin-debug",
+            "displayName": "Kukirin Hub Motor (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_KUKIRIN"
+            }
+        },
+        {
             "name": "node1-debug",
             "displayName": "Node 1 (Debug)",
             "inherits": "default",
@@ -105,6 +114,10 @@
         {
             "name": "TL50M10-debug",
             "configurePreset": "TL50M10-debug"
+        },
+        {
+            "name": "Kukirin-debug",
+            "configurePreset": "Kukirin-debug"
         },
         {
             "name": "node1-debug",
