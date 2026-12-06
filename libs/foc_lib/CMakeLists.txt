@@ -72,4 +72,5 @@ target_compile_definitions(foc_lib PUBLIC
 
 target_link_libraries(foc_lib PUBLIC
     stm32cubemx
+    motor_driver_config
 )

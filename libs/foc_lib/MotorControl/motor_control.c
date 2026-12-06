@@ -237,7 +237,7 @@ uint8_t MotorControl_ApplyConfig(void)
 {
     if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
     {
-        return CFG_STATUS_ERR_NOT_IDLE;
+        return (uint8_t)CAN_PARAM_ERR_NOT_IDLE;
     }
 
     uint32_t dirty = ControllerConfig_ConsumeDirtyMask();
@@ -268,7 +268,7 @@ uint8_t MotorControl_ApplyConfig(void)
         if (DRV8353_InitConfig(&board.powerstage.drv, &drv_cfg) != DRV8353_OK ||
             DRV8353_VerifyConfig(&board.powerstage.drv, &drv_cfg) != DRV8353_OK)
         {
-            return CFG_STATUS_ERR_HW;
+            return (uint8_t)CAN_PARAM_ERR_HW;
         }
         CurrentSense_UpdateADCCoefficient(board.vdd_voltage);
     }
@@ -298,7 +298,7 @@ uint8_t MotorControl_ApplyConfig(void)
         }
     }
 
-    return CFG_STATUS_OK;
+    return (uint8_t)CAN_PARAM_OK;
 }
 
 static void MotorControl_ProcessParamQueue(void)
@@ -311,18 +311,18 @@ static void MotorControl_ProcessParamQueue(void)
 
         uint8_t resp_val[4] = {0};
         uint8_t resp_type = req.value_type;
-        uint8_t status = CFG_STATUS_OK;
+        uint8_t status = (uint8_t)CAN_PARAM_OK;
 
         if (req.kind == PARAM_REQ_SET)
         {
             if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
             {
-                status = CFG_STATUS_ERR_NOT_IDLE;
+                status = (uint8_t)CAN_PARAM_ERR_NOT_IDLE;
             }
             else
             {
                 status = ControllerConfig_SetParam(req.param_id, req.value_type, req.value, resp_val);
-                if (status == CFG_STATUS_OK && (req.flags & 0x01U))
+                if (status == (uint8_t)CAN_PARAM_OK && (req.flags & CAN_PARAM_FLAG_APPLY))
                 {
                     status = MotorControl_ApplyConfig();
                 }
@@ -334,23 +334,23 @@ static void MotorControl_ProcessParamQueue(void)
         }
         else if (req.kind == PARAM_REQ_CMD)
         {
-            resp_type = CFG_TYPE_UINT32;
+            resp_type = (uint8_t)CAN_PARAM_UINT32;
             if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
             {
-                status = CFG_STATUS_ERR_NOT_IDLE;
+                status = (uint8_t)CAN_PARAM_ERR_NOT_IDLE;
             }
-            else if (req.param_id == 1U) // CAN_CONFIG_CMD_APPLY
+            else if (req.param_id == (uint16_t)CAN_CONFIG_CMD_APPLY)
             {
                 status = MotorControl_ApplyConfig();
             }
-            else if (req.param_id == 2U) // CAN_CONFIG_CMD_LOAD_DEFAULTS
+            else if (req.param_id == (uint16_t)CAN_CONFIG_CMD_LOAD_DEFAULTS)
             {
                 ControllerConfig_LoadDefaults();
                 status = MotorControl_ApplyConfig();
             }
             else
             {
-                status = CFG_STATUS_ERR_INVALID_ID;
+                status = (uint8_t)CAN_PARAM_ERR_INVALID_ID;
             }
         }
 

@@ -9,6 +9,7 @@
 #define DRV8353_H
 
 #include "main.h"
+#include "foc_config_types.h"
 #include <stdbool.h>
 
 #define DRV8353_STATUS1_FAULT_Msk     (1U << 10) // Logic OR of FAULT status registers, mirrors nFAULT pin
@@ -92,122 +93,9 @@ typedef struct
     bool undervoltage;
 } DRV8353_Faults_t;
 
-typedef enum
-{
-    DRV8353_PWM_MODE_6PWM        = 0x00,
-    DRV8353_PWM_MODE_3PWM        = 0x01,
-    DRV8353_PWM_MODE_1PWM        = 0x02,
-    DRV8353_PWM_MODE_INDEPENDENT = 0x03
-} DRV8353_PWM_Mode_t;
-
-typedef enum
-{
-    DRV8353_CSA_GAIN_5V  = 0x00,  // 00
-    DRV8353_CSA_GAIN_10V = 0x01,  // 01
-    DRV8353_CSA_GAIN_20V = 0x02,  // 10
-    DRV8353_CSA_GAIN_40V = 0x03   // 11
-} DRV8353_CSA_Gain_t;
-
-typedef enum // Peak source gate current (ładowanie bramki)
-{
-    // DRV8353_IDRIVEP_50mA   = 0b0000,
-    DRV8353_IDRIVEP_50mA   = 0b0001,
-    DRV8353_IDRIVEP_100mA  = 0b0010,
-    DRV8353_IDRIVEP_150mA  = 0b0011,
-    DRV8353_IDRIVEP_300mA  = 0b0100,
-    DRV8353_IDRIVEP_350mA  = 0b0101,
-    DRV8353_IDRIVEP_400mA  = 0b0110,
-    DRV8353_IDRIVEP_450mA  = 0b0111,
-    DRV8353_IDRIVEP_550mA  = 0b1000,
-    DRV8353_IDRIVEP_600mA  = 0b1001,
-    DRV8353_IDRIVEP_650mA  = 0b1010,
-    DRV8353_IDRIVEP_700mA  = 0b1011,
-    DRV8353_IDRIVEP_850mA  = 0b1100,
-    DRV8353_IDRIVEP_900mA  = 0b1101,
-    DRV8353_IDRIVEP_950mA  = 0b1110,
-    DRV8353_IDRIVEP_1000mA = 0b1111,
-} DRV8353_IDRIVEP_t;
-
-typedef enum // Peak sink gate current (rozładowywanie bramki)
-{
-    // DRV8353_IDRIVEN_100mA   = 0b0000,
-    DRV8353_IDRIVEN_100mA   = 0b0001,
-    DRV8353_IDRIVEN_200mA   = 0b0010,
-    DRV8353_IDRIVEN_300mA   = 0b0011,
-    DRV8353_IDRIVEN_600mA   = 0b0100,
-    DRV8353_IDRIVEN_700mA   = 0b0101,
-    DRV8353_IDRIVEN_800mA   = 0b0110,
-    DRV8353_IDRIVEN_900mA   = 0b0111,
-    DRV8353_IDRIVEN_1100mA  = 0b1000,
-    DRV8353_IDRIVEN_1200mA  = 0b1001,
-    DRV8353_IDRIVEN_1300mA  = 0b1010,
-    DRV8353_IDRIVEN_1400mA  = 0b1011,
-    DRV8353_IDRIVEN_1700mA  = 0b1100,
-    DRV8353_IDRIVEN_1800mA  = 0b1101,
-    DRV8353_IDRIVEN_1900mA  = 0b1110,
-    DRV8353_IDRIVEN_2000mA  = 0b1111,
-} DRV8353_IDRIVEN_t;
-
-typedef enum{
-    DRV8353_DEADTIME_50ns   = 0b00,
-    DRV8353_DEADTIME_100ns  = 0b01,
-    DRV8353_DEADTIME_200ns  = 0b10,
-    DRV8353_DEADTIME_400ns  = 0b11,
-} DRV8353_DeadTime_t;
-
-typedef enum{
-    DRV8353_DRIVETIME_500ns   = 0b00,
-    DRV8353_DRIVETIME_1000ns  = 0b01,
-    DRV8353_DRIVETIME_2000ns  = 0b10,
-    DRV8353_DRIVETIME_4000ns  = 0b11,
-} DRV8353_DriveTime_t;
-
-typedef enum {
-    DRV8353_VDS_OCP_60mV   = 0b0000,
-    DRV8353_VDS_OCP_70mV   = 0b0001,
-    DRV8353_VDS_OCP_80mV   = 0b0010,
-    DRV8353_VDS_OCP_90mV   = 0b0011,
-    DRV8353_VDS_OCP_100mV  = 0b0100,
-    DRV8353_VDS_OCP_200mV  = 0b0101,
-    DRV8353_VDS_OCP_300mV  = 0b0110,
-    DRV8353_VDS_OCP_400mV  = 0b0111,
-    DRV8353_VDS_OCP_500mV  = 0b1000,
-    DRV8353_VDS_OCP_600mV  = 0b1001,
-    DRV8353_VDS_OCP_700mV  = 0b1010,
-    DRV8353_VDS_OCP_800mV  = 0b1011,
-    DRV8353_VDS_OCP_900mV  = 0b1100,
-    DRV8353_VDS_OCP_1000mV = 0b1101,
-    DRV8353_VDS_OCP_1500mV = 0b1110,
-    DRV8353_VDS_OCP_2000mV = 0b1111,
-} DRV8353_VDS_OCP_t;
-
-typedef enum {
-    DRV8353_OCP_DEG_1us   = 0b00,
-    DRV8353_OCP_DEG_2us   = 0b01,
-    DRV8353_OCP_DEG_4us   = 0b10,
-    DRV8353_OCP_DEG_8us   = 0b11
-} DRV8353_OCP_Deg_t;
-
-typedef enum {
-    DRV8353_OCP_MODE_LATCHED     = 0b00,
-    DRV8353_OCP_MODE_AUTO_RETRY  = 0b01,
-    DRV8353_OCP_MODE_REPORT_ONLY = 0b10,
-    DRV8353_OCP_MODE_NO_ACTION   = 0b11
-} DRV8353_OCP_Mode_t;
-
-typedef struct {
-    DRV8353_PWM_Mode_t pwm_mode;
-    DRV8353_CSA_Gain_t csa_gain;
-    DRV8353_IDRIVEP_t idrivep_hs;
-    DRV8353_IDRIVEN_t idriven_hs;
-    DRV8353_IDRIVEP_t idrivep_ls;
-    DRV8353_IDRIVEN_t idriven_ls;
-    DRV8353_DeadTime_t dead_time;
-    DRV8353_VDS_OCP_t ocp_level;
-    DRV8353_OCP_Mode_t ocp_mode;
-    DRV8353_OCP_Deg_t ocp_deg;
-    DRV8353_DriveTime_t drive_time;
-} DRV8353_Config_t;
+/* DRV8353_PWM_Mode_t, DRV8353_CSA_Gain_t, DRV8353_IDRIVEP_t, DRV8353_IDRIVEN_t,
+ * DRV8353_DeadTime_t, DRV8353_DriveTime_t, DRV8353_VDS_OCP_t, DRV8353_OCP_Deg_t,
+ * DRV8353_OCP_Mode_t, and DRV8353_Config_t are defined in motor_driver_config/foc_config_types.h */
 
 typedef enum{
     DRV8353_REG_STATUS1         = 0x00,

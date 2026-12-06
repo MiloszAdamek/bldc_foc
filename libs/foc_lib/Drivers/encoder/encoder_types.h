@@ -10,12 +10,7 @@
 
  #include <stdint.h>
  #include <stdbool.h>
-
-typedef enum
-{
-    ENCODER_AS5048A_ABSOLUTE,
-    ENCODER_INCREMENTAL
-} EncoderType_t;
+ #include "foc_config_types.h"
 
 typedef struct
 {

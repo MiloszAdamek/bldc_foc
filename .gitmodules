@@ -1,3 +1,6 @@
 [submodule "libs/stm32_can_lib"]
 	path = libs/stm32_can_lib
 	url = https://github.com/MiloszAdamek/stm32_can_lib.git
+[submodule "libs/motor_driver_config"]
+	path = libs/motor_driver_config
+	url = https://github.com/MiloszAdamek/motor_driver_config.git
