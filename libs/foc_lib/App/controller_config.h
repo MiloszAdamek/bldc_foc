@@ -16,6 +16,7 @@
 extern ControllerConfig_t g_cfg;
 
 void ControllerConfig_Init(const ControllerConfig_t *profile);
+void ControllerConfig_LoadProfileRAM(const ControllerConfig_t *profile);
 void ControllerConfig_FinalizeDefaults(void);
 void ControllerConfig_LoadDefaults(void);
 void ControllerConfig_Print(void);

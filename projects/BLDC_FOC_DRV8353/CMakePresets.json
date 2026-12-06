@@ -35,6 +35,15 @@
             }
         },
         {
+            "name": "TL50M10-debug",
+            "displayName": "TL50M10 (Debug)",
+            "inherits": "default",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "NODE_PROFILE": "NODE_PROFILE_TL50M10"
+            }
+        },
+        {
             "name": "node1-debug",
             "displayName": "Node 1 (Debug)",
             "inherits": "default",
@@ -92,6 +101,10 @@
         {
             "name": "DS5312S-debug",
             "configurePreset": "DS5312S-debug"
+        },
+        {
+            "name": "TL50M10-debug",
+            "configurePreset": "TL50M10-debug"
         },
         {
             "name": "node1-debug",

@@ -50,6 +50,12 @@ PowerStage_Status_t PowerStage_Off(PowerStage_HandleTypeDef *ps)
 
 PowerStage_Status_t PowerStage_On(PowerStage_HandleTypeDef *ps)
 {
+    /* Ustaw 50% duty (0 V międzyfazowo) przed włączeniem mostka, aby uniknąć zwarcia dolnych MOSFET-ów w 3PWM */
+    uint32_t half_arr = PWM_PERIOD_ARR / 2U;
+    __HAL_TIM_SET_COMPARE(ps->htim, TIM_CHANNEL_1, half_arr);
+    __HAL_TIM_SET_COMPARE(ps->htim, TIM_CHANNEL_2, half_arr);
+    __HAL_TIM_SET_COMPARE(ps->htim, TIM_CHANNEL_3, half_arr);
+
     __HAL_TIM_MOE_ENABLE(ps->htim);
 
     DRV8353_SetOutputState(&ps->drv, DRV_OUTPUT_RUN);

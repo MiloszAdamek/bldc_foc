@@ -39,6 +39,8 @@ void MotorControl_OnCANSetParam(uint16_t param_id, uint8_t value_type, uint8_t f
 void MotorControl_OnCANGetParam(uint16_t param_id);
 void MotorControl_OnCANConfigCmd(uint8_t cmd);
 uint8_t MotorControl_ApplyConfig(void);
+uint8_t MotorControl_SetParamAndApply(uint16_t param_id, uint8_t value_type, const uint8_t value[4]);
+uint8_t MotorControl_LoadProfileRAM(const ControllerConfig_t *profile);
 uint8_t MotorControl_SaveConfig(void);
 uint8_t MotorControl_LoadDefaultConfig(void);
 

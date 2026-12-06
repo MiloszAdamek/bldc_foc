@@ -44,10 +44,15 @@ void MotorControl_ProcessControlFaults(Motor_Measurements_t *meas)
         MOTOR_FAULT_SET(g_motor_faults, MOTOR_FAULT_VBUS_UNDERVOLTAGE);
     }
 
-    if(g_motor_faults != MOTOR_FAULT_NONE)
+    if (g_motor_faults != MOTOR_FAULT_NONE)
     {
-        g_motor_state = STATE_FAULT;
-        MotorControl_Stop();
+        /* Natychmiastowe wyłączenie sprzętowe PWM w ISR (bez blokującego SPI!) */
+        __HAL_TIM_MOE_DISABLE(board.htim_pwm);
+        if (g_motor_state != STATE_FAULT)
+        {
+            g_motor_state = STATE_FAULT;
+            g_motor_stop_pending = true;
+        }
     }
 }
 
@@ -127,6 +132,19 @@ void MotorControl_ClearFaults(void)
 
     Board_ClearFaults(&board);
 
+    /* Upewnij się, że rejestry DRV8353 (zwłaszcza 3PWM i OCP) nie uległy resetowi */
+    #ifdef DRV8353
+    {
+        DRV8353_Config_t drv_cfg = g_cfg.drv8353;
+        drv_cfg.pwm_mode = (DRV8353_PWM_Mode_t)board.powerstage.pwm_mode;
+        if (DRV8353_VerifyConfig(&board.powerstage.drv, &drv_cfg) != DRV8353_OK)
+        {
+            printf("DRV8353 config mismatch detected -> re-initializing...\r\n");
+            DRV8353_InitConfig(&board.powerstage.drv, &drv_cfg);
+        }
+    }
+    #endif
+
     g_motor_faults = MOTOR_FAULT_NONE;
 
     Motor_Measurements_t meas;
@@ -145,10 +163,11 @@ void MotorControl_ClearFaults(void)
     }
 
     // Allow motor to be started again
-    
+    __HAL_TIM_CLEAR_FLAG(board.htim_pwm, TIM_FLAG_BREAK);
+    NVIC_ClearPendingIRQ(TIM1_BRK_TIM15_IRQn);
+    g_break_event_latched = false;
     HAL_NVIC_EnableIRQ(TIM1_BRK_TIM15_IRQn);
 
-    g_break_event_latched = false;
     g_motor_state = STATE_IDLE;
 
     printf("Faults cleared.\r\n");

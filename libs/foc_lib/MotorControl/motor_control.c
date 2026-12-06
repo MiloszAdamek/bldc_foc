@@ -301,6 +301,38 @@ uint8_t MotorControl_ApplyConfig(void)
     return (uint8_t)CAN_PARAM_OK;
 }
 
+uint8_t MotorControl_SetParamAndApply(uint16_t param_id, uint8_t value_type, const uint8_t value[4])
+{
+    if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
+    {
+        return (uint8_t)CAN_PARAM_ERR_NOT_IDLE;
+    }
+
+    uint8_t status = ControllerConfig_SetParam(param_id, value_type, value, NULL);
+    if (status != (uint8_t)CAN_PARAM_OK)
+    {
+        return status;
+    }
+
+    return MotorControl_ApplyConfig();
+}
+
+uint8_t MotorControl_LoadProfileRAM(const ControllerConfig_t *profile)
+{
+    if (profile == NULL)
+    {
+        return (uint8_t)CAN_PARAM_ERR_INVALID_ID;
+    }
+
+    if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
+    {
+        return (uint8_t)CAN_PARAM_ERR_NOT_IDLE;
+    }
+
+    ControllerConfig_LoadProfileRAM(profile);
+    return MotorControl_ApplyConfig();
+}
+
 uint8_t MotorControl_SaveConfig(void)
 {
     if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)

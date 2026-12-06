@@ -16,7 +16,7 @@
 /* Last 4 KB of 512 KB STM32G474RE Flash (reserved in STM32G474XX_FLASH.ld) */
 #define CFG_FLASH_ADDR     0x0807F000UL
 #define CFG_FLASH_MAGIC    0x464F4331UL  /* "FOC1" */
-#define CFG_FLASH_VERSION  2U
+#define CFG_FLASH_VERSION  3U
 
 typedef struct
 {
@@ -133,6 +133,16 @@ static const ParamDesc_t *find_param(uint16_t param_id)
 
 void ControllerConfig_FinalizeDefaults(void)
 {
+    if (g_cfg.encoder_inc.ppr == 0U)
+    {
+        g_cfg.encoder_inc.ppr = 2048U;
+    }
+
+    if (g_cfg.encoder_inc.quadrature_mult == 0U)
+    {
+        g_cfg.encoder_inc.quadrature_mult = 4U;
+    }
+
     if (g_cfg.limits.speed_limit_rpm <= 0.0f && g_cfg.motor.velocity_constant_kv > 0.0f)
     {
         g_cfg.limits.speed_limit_rpm = 0.75f * g_cfg.motor.velocity_constant_kv * ControllerConfig_GetVoltageMax();
@@ -300,6 +310,21 @@ void ControllerConfig_LoadDefaults(void)
 {
     memcpy(&g_cfg, &s_default_cfg, sizeof(ControllerConfig_t));
     s_speed_limit_auto = (s_default_cfg.limits.speed_limit_rpm <= 0.0f);
+    ControllerConfig_FinalizeDefaults();
+    s_dirty_mask = CFG_DIRTY_ALL;
+}
+
+void ControllerConfig_LoadProfileRAM(const ControllerConfig_t *profile)
+{
+    if (profile == NULL)
+    {
+        return;
+    }
+
+    uint8_t keep_node_id = g_cfg.node_id;
+    memcpy(&g_cfg, profile, sizeof(ControllerConfig_t));
+    g_cfg.node_id = keep_node_id;
+    s_speed_limit_auto = (profile->limits.speed_limit_rpm <= 0.0f);
     ControllerConfig_FinalizeDefaults();
     s_dirty_mask = CFG_DIRTY_ALL;
 }
@@ -493,8 +518,11 @@ void ControllerConfig_Print(void)
     printf("\r\n=== Active ControllerConfig (CAN ID: %u, %s) ===\r\n",
            (unsigned int)g_cfg.node_id,
            g_cfg.name ? g_cfg.name : "UNNAMED");
-    printf("Encoder: %s | Poles: %u | Kt: %.4f | Kv: %.1f | AlignV: %.2f V | InvertDir: %s\r\n",
+    printf("Encoder: %s (PPR=%lu x%u -> CPR=%lu) | Poles: %u | Kt: %.4f | Kv: %.1f | AlignV: %.2f V | InvertDir: %s\r\n",
            (g_cfg.encoder_type == ENCODER_INCREMENTAL) ? "INCREMENTAL" : "AS5048A",
+           (unsigned long)g_cfg.encoder_inc.ppr,
+           (unsigned int)g_cfg.encoder_inc.quadrature_mult,
+           (unsigned long)(g_cfg.encoder_inc.ppr * (uint32_t)g_cfg.encoder_inc.quadrature_mult),
            (unsigned int)g_cfg.motor.pole_pairs,
            g_cfg.motor.torque_constant_kt,
            g_cfg.motor.velocity_constant_kv,
