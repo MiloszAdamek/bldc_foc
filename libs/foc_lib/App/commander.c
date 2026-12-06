@@ -45,6 +45,8 @@ void Commander_Init(BoardHandleTypeDef* board) {
 	printf(" C               		(Clear Faults)\r\n");
 	printf(" L <speed> <torque>		(Set Limits (rpm, A))\r\n");
     printf(" I               		(Print Active Config)\r\n");
+    printf(" S               		(Save Full Config to Flash)\r\n");
+    printf(" D               		(Load Default Config & Erase Flash)\r\n");
     printf("> ");
 }
 
@@ -141,6 +143,18 @@ static void process_command(char* cmd) {
         case 'I': // Print active config
 		case 'i': {
 			ControllerConfig_Print();
+			break;
+		}
+        case 'S': // Save full config to Flash
+		case 's': {
+			uint8_t st = MotorControl_SaveConfig();
+			printf("CMD: SaveConfig -> status=%u\r\n", (unsigned int)st);
+			break;
+		}
+        case 'D': // Load default config & erase Flash
+		case 'd': {
+			uint8_t st = MotorControl_LoadDefaultConfig();
+			printf("CMD: LoadDefaultConfig -> status=%u\r\n", (unsigned int)st);
 			break;
 		}
 		default:

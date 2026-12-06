@@ -301,6 +301,39 @@ uint8_t MotorControl_ApplyConfig(void)
     return (uint8_t)CAN_PARAM_OK;
 }
 
+uint8_t MotorControl_SaveConfig(void)
+{
+    if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
+    {
+        return (uint8_t)CAN_PARAM_ERR_NOT_IDLE;
+    }
+
+    uint8_t status = MotorControl_ApplyConfig();
+    if (status != (uint8_t)CAN_PARAM_OK)
+    {
+        return status;
+    }
+
+    return ControllerConfig_SaveToFlash();
+}
+
+uint8_t MotorControl_LoadDefaultConfig(void)
+{
+    if (g_motor_state == STATE_RUN || g_motor_state == STATE_ALIGNMENT)
+    {
+        return (uint8_t)CAN_PARAM_ERR_NOT_IDLE;
+    }
+
+    ControllerConfig_LoadDefaults();
+    uint8_t status = MotorControl_ApplyConfig();
+    if (status != (uint8_t)CAN_PARAM_OK)
+    {
+        return status;
+    }
+
+    return ControllerConfig_EraseFlash();
+}
+
 static void MotorControl_ProcessParamQueue(void)
 {
     while (s_param_q_tail != s_param_q_head)
@@ -345,8 +378,11 @@ static void MotorControl_ProcessParamQueue(void)
             }
             else if (req.param_id == (uint16_t)CAN_CONFIG_CMD_LOAD_DEFAULTS)
             {
-                ControllerConfig_LoadDefaults();
-                status = MotorControl_ApplyConfig();
+                status = MotorControl_LoadDefaultConfig();
+            }
+            else if (req.param_id == (uint16_t)CAN_CONFIG_CMD_SAVE_FLASH)
+            {
+                status = MotorControl_SaveConfig();
             }
             else
             {

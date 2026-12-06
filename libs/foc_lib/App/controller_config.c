@@ -7,15 +7,98 @@
 
 #include "controller_config.h"
 #include "math_consts.h"
+#include "main.h"
 #include <stddef.h>
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
 
+/* Last 4 KB of 512 KB STM32G474RE Flash (reserved in STM32G474XX_FLASH.ld) */
+#define CFG_FLASH_ADDR     0x0807F000UL
+#define CFG_FLASH_MAGIC    0x464F4331UL  /* "FOC1" */
+#define CFG_FLASH_VERSION  1U
+
+typedef struct
+{
+    uint32_t           magic;
+    uint16_t           version;
+    uint16_t           payload_size;
+    ControllerConfig_t cfg;
+    uint32_t           crc32;
+} FlashConfigPayload_t;
+
+#define CFG_FLASH_PADDED_SIZE (((sizeof(FlashConfigPayload_t) + 7U) / 8U) * 8U)
+
+typedef union __attribute__((aligned(8)))
+{
+    FlashConfigPayload_t fields;
+    uint64_t             dwords[CFG_FLASH_PADDED_SIZE / 8U];
+    uint8_t              bytes[CFG_FLASH_PADDED_SIZE];
+} FlashConfigStorage_t;
+
+_Static_assert((sizeof(FlashConfigStorage_t) % 8U) == 0U, "FlashConfigStorage_t must be 8-byte aligned");
+_Static_assert(sizeof(FlashConfigStorage_t) <= 2048U, "FlashConfigStorage_t must fit in a single 2 KB Flash page");
+
 ControllerConfig_t g_cfg;
 static ControllerConfig_t s_default_cfg;
 static uint32_t s_dirty_mask = CFG_DIRTY_NONE;
 static bool s_speed_limit_auto = true;
+static bool s_loaded_from_flash = false;
+
+static uint32_t prv_crc32(const uint8_t *data, size_t len)
+{
+    uint32_t crc = 0xFFFFFFFFUL;
+    for (size_t i = 0; i < len; i++)
+    {
+        crc ^= (uint32_t)data[i];
+        for (int bit = 0; bit < 8; bit++)
+        {
+            if (crc & 1UL)
+            {
+                crc = (crc >> 1) ^ 0xEDB88320UL;
+            }
+            else
+            {
+                crc >>= 1;
+            }
+        }
+    }
+    return ~crc;
+}
+
+static void prv_fill_erase_init(FLASH_EraseInitTypeDef *erase)
+{
+    erase->TypeErase = FLASH_TYPEERASE_PAGES;
+    erase->NbPages   = 1U;
+#if defined(FLASH_OPTR_DBANK)
+    if (READ_BIT(FLASH->OPTR, FLASH_OPTR_DBANK) != 0U)
+    {
+        /* Dual-bank mode (256 KB + 256 KB, 2 KB pages): 0x0807F000 = Bank 2, Page 126 */
+        erase->Banks = FLASH_BANK_2;
+        erase->Page  = (CFG_FLASH_ADDR - (FLASH_BASE + 0x40000UL)) / FLASH_PAGE_SIZE;
+    }
+    else
+    {
+        /* Single-bank mode (512 KB, 4 KB pages): 0x0807F000 = Bank 1, Page 127 */
+        erase->Banks = FLASH_BANK_1;
+        erase->Page  = (CFG_FLASH_ADDR - FLASH_BASE) / FLASH_PAGE_SIZE_128_BITS;
+    }
+#else
+    erase->Banks = FLASH_BANK_1;
+    erase->Page  = (CFG_FLASH_ADDR - FLASH_BASE) / FLASH_PAGE_SIZE;
+#endif
+}
+
+static void prv_build_flash_record(FlashConfigStorage_t *out, const ControllerConfig_t *cfg)
+{
+    memset(out, 0, sizeof(*out));
+    out->fields.magic        = CFG_FLASH_MAGIC;
+    out->fields.version      = CFG_FLASH_VERSION;
+    out->fields.payload_size = (uint16_t)sizeof(ControllerConfig_t);
+    out->fields.cfg          = *cfg;
+    out->fields.cfg.name     = NULL; /* Never store raw pointer to .rodata */
+    out->fields.crc32        = prv_crc32(out->bytes, offsetof(FlashConfigPayload_t, crc32));
+}
 
 typedef struct
 {
@@ -74,14 +157,143 @@ void ControllerConfig_Init(const ControllerConfig_t *profile)
     }
 
     memcpy(&s_default_cfg, profile, sizeof(ControllerConfig_t));
-    memcpy(&g_cfg, profile, sizeof(ControllerConfig_t));
-    s_speed_limit_auto = (profile->limits.speed_limit_rpm <= 0.0f);
+
+    ControllerConfig_t flash_cfg;
+    if (ControllerConfig_LoadFromFlash(&flash_cfg))
+    {
+        memcpy(&g_cfg, &flash_cfg, sizeof(ControllerConfig_t));
+        g_cfg.node_id = s_default_cfg.node_id; /* Keep compile-time CAN Node ID */
+        g_cfg.name    = "FLASH (saved)";
+        s_loaded_from_flash = true;
+    }
+    else
+    {
+        memcpy(&g_cfg, profile, sizeof(ControllerConfig_t));
+        s_loaded_from_flash = false;
+    }
+
+    s_speed_limit_auto = (g_cfg.limits.speed_limit_rpm <= 0.0f);
     ControllerConfig_FinalizeDefaults();
     s_dirty_mask = CFG_DIRTY_NONE;
 
-    printf("\r\n=== Controller Profile: %s (CAN ID: %u) ===\r\n",
+    printf("\r\n=== Controller Profile: %s (CAN ID: %u, source: %s) ===\r\n",
            g_cfg.name ? g_cfg.name : "UNNAMED",
-           (unsigned int)g_cfg.node_id);
+           (unsigned int)g_cfg.node_id,
+           s_loaded_from_flash ? "FLASH" : "DEFAULT");
+}
+
+bool ControllerConfig_LoadFromFlash(ControllerConfig_t *out_cfg)
+{
+    if (out_cfg == NULL)
+    {
+        return false;
+    }
+
+    FlashConfigStorage_t storage;
+    memcpy(&storage, (const void *)CFG_FLASH_ADDR, sizeof(storage));
+
+    if (storage.fields.magic != CFG_FLASH_MAGIC ||
+        storage.fields.version != CFG_FLASH_VERSION ||
+        storage.fields.payload_size != (uint16_t)sizeof(ControllerConfig_t))
+    {
+        return false;
+    }
+
+    uint32_t expected_crc = prv_crc32(storage.bytes, offsetof(FlashConfigPayload_t, crc32));
+    if (storage.fields.crc32 != expected_crc)
+    {
+        return false;
+    }
+
+    *out_cfg = storage.fields.cfg;
+    out_cfg->name = "FLASH (saved)";
+    return true;
+}
+
+uint8_t ControllerConfig_SaveToFlash(void)
+{
+    FlashConfigStorage_t storage;
+    prv_build_flash_record(&storage, &g_cfg);
+
+    /* Skip erase/write if Flash already contains identical record */
+    if (memcmp((const void *)CFG_FLASH_ADDR, &storage, sizeof(storage)) == 0)
+    {
+        s_loaded_from_flash = true;
+        printf("FLASH: Config unchanged, skipping write.\r\n");
+        return (uint8_t)CAN_PARAM_OK;
+    }
+
+    if (HAL_FLASH_Unlock() != HAL_OK)
+    {
+        return (uint8_t)CAN_PARAM_ERR_HW;
+    }
+
+    __HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_ALL_ERRORS);
+
+    FLASH_EraseInitTypeDef erase = {0};
+    prv_fill_erase_init(&erase);
+    uint32_t page_error = 0U;
+
+    HAL_StatusTypeDef hal_st = HAL_FLASHEx_Erase(&erase, &page_error);
+    if (hal_st == HAL_OK)
+    {
+        for (size_t i = 0; i < (sizeof(storage.dwords) / sizeof(storage.dwords[0])); i++)
+        {
+            hal_st = HAL_FLASH_Program(FLASH_TYPEPROGRAM_DOUBLEWORD,
+                                       CFG_FLASH_ADDR + (uint32_t)(i * 8U),
+                                       storage.dwords[i]);
+            if (hal_st != HAL_OK)
+            {
+                break;
+            }
+        }
+    }
+
+    HAL_FLASH_Lock();
+
+    if (hal_st != HAL_OK || memcmp((const void *)CFG_FLASH_ADDR, &storage, sizeof(storage)) != 0)
+    {
+        printf("FLASH: Save FAILED (hal=%d, page_err=0x%lX)\r\n", (int)hal_st, (unsigned long)page_error);
+        return (uint8_t)CAN_PARAM_ERR_HW;
+    }
+
+    s_loaded_from_flash = true;
+    g_cfg.name = "FLASH (saved)";
+    printf("FLASH: Saved full config (%u bytes, CRC=0x%08lX)\r\n",
+           (unsigned int)sizeof(storage), (unsigned long)storage.fields.crc32);
+    return (uint8_t)CAN_PARAM_OK;
+}
+
+uint8_t ControllerConfig_EraseFlash(void)
+{
+    if (HAL_FLASH_Unlock() != HAL_OK)
+    {
+        return (uint8_t)CAN_PARAM_ERR_HW;
+    }
+
+    __HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_ALL_ERRORS);
+
+    FLASH_EraseInitTypeDef erase = {0};
+    prv_fill_erase_init(&erase);
+    uint32_t page_error = 0U;
+
+    HAL_StatusTypeDef hal_st = HAL_FLASHEx_Erase(&erase, &page_error);
+    HAL_FLASH_Lock();
+
+    if (hal_st != HAL_OK)
+    {
+        printf("FLASH: Erase FAILED (hal=%d, page_err=0x%lX)\r\n", (int)hal_st, (unsigned long)page_error);
+        return (uint8_t)CAN_PARAM_ERR_HW;
+    }
+
+    s_loaded_from_flash = false;
+    printf("FLASH: Config page erased.\r\n");
+    return (uint8_t)CAN_PARAM_OK;
+}
+
+bool ControllerConfig_IsLoadedFromFlash(void)
+{
+    return s_loaded_from_flash;
 }
 
 void ControllerConfig_LoadDefaults(void)

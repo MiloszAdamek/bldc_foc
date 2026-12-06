@@ -55,8 +55,9 @@ ENTRY(Reset_Handler)
 /* Specify the memory areas */
 MEMORY
 {
-RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 128K
-FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 512K
+RAM (xrw)          : ORIGIN = 0x20000000, LENGTH = 128K
+FLASH (rx)         : ORIGIN = 0x8000000,  LENGTH = 508K
+FLASH_CONFIG (rx)  : ORIGIN = 0x807F000,  LENGTH = 4K
 }
 
 /* Highest address of the user mode stack */

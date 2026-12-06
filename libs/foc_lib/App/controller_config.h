@@ -20,6 +20,11 @@ void ControllerConfig_FinalizeDefaults(void);
 void ControllerConfig_LoadDefaults(void);
 void ControllerConfig_Print(void);
 
+bool    ControllerConfig_LoadFromFlash(ControllerConfig_t *out_cfg);
+uint8_t ControllerConfig_SaveToFlash(void);
+uint8_t ControllerConfig_EraseFlash(void);
+bool    ControllerConfig_IsLoadedFromFlash(void);
+
 uint8_t  ControllerConfig_SetParam(uint16_t param_id, uint8_t value_type, const uint8_t value[4], uint8_t out_value[4]);
 uint8_t  ControllerConfig_GetParam(uint16_t param_id, uint8_t *out_type, uint8_t out_value[4]);
 uint32_t ControllerConfig_ConsumeDirtyMask(void);
