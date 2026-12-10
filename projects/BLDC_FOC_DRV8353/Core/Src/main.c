@@ -120,6 +120,7 @@ BoardHandleTypeDef board = {
 
       .set_speed = MotorControl_SetSpeed,
       .set_torque = MotorControl_SetTorque_Iq,
+      .set_torque_nm = MotorControl_SetTorque_Nm,
 
       .reboot = MotorControl_Reboot,
 

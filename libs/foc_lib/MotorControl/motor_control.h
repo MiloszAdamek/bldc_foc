@@ -22,7 +22,7 @@ void MotorControl_SetSpeed(float rpm);
 
 void MotorControl_SetTorque_Iq(float iq);
 
-void MotorControl_SetTorque_mNm(float torque_mNm);
+void MotorControl_SetTorque_Nm(float torque_Nm);
 
 float MotorControl_GetActualSpeed();
 
