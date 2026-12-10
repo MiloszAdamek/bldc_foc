@@ -25,7 +25,7 @@ extern volatile bool g_can_heartbeat_flag;
 extern volatile bool g_can_telemetry_flag;
 
 extern volatile uint32_t g_comm_timeout_cnt;
-extern uint32_t watchdog_timeout_ms;
+extern volatile uint32_t watchdog_timeout_ms;
 extern volatile bool g_watchdog_enabled;
 
 void MotorControl_OnCANISR(void)
@@ -120,6 +120,7 @@ void MotorControl_WatchdogCAN(void)
 
         }
     } else {
+        g_watchdog_enabled = false;
         g_comm_timeout_cnt = 0;
     }
 }

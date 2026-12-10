@@ -618,8 +618,8 @@ void MotorControl_SetTorqueLimit_Nm(float torque_limit_Nm)
 
 void MotorControl_SetTorqueLimit_A(float torque_limit_A)
 {
-    g_limits.torque_limit_A = torque_limit_A;
-    g_limits.torque_limit_Nm = torque_limit_A * g_cfg.motor.torque_constant_kt;
+    g_limits.torque_limit_A = clampf(torque_limit_A, 0.0f, g_cfg.limits.current_limit_A);
+    g_limits.torque_limit_Nm = g_limits.torque_limit_A * g_cfg.motor.torque_constant_kt;
 }
 
 static inline void MotorControl_BuildReferences(Motor_References_t *ref)

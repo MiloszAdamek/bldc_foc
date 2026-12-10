@@ -122,7 +122,8 @@ int main(void)
 
   printf("Starting system...\r\n");
 
-  SlaveDriver_Init(&hfdcan1);
+  if (SlaveDriver_Init(&hfdcan1) != HAL_OK)
+    Error_Handler();
 
   Commander_Init(&huart2);
 
@@ -271,7 +272,7 @@ static void slave_monitor_task(void *pvParameters)
 
       SlaveDriver_GetStateCopy_RTOS((SlaveRole_t)role, &esc_status[role]);
 
-      if (esc_status[role].last_heartbeat_tick == 0 ||
+      if (!esc_status[role].heartbeat_seen ||
           (HAL_GetTick() - esc_status[role].last_heartbeat_tick) > 2000)
       {
         // logger(LOG_ERROR, "Motor %d lost heartbeat!", role);
@@ -281,17 +282,10 @@ static void slave_monitor_task(void *pvParameters)
         break;
       }
 
-      if (esc_status[role].occurred_faults != MC_NO_ERROR)
+      if (esc_status[role].axis_error != MC_NO_ERROR)
       {
-        if (esc_status[role].axis_error != MC_NO_ERROR)
-        {
-          // logger(LOG_ERROR, "Motor %d Axis Error: 0x%X", role, esc_status[role].axis_error);
-
-          // logger(LOG_INFO, "System przechodzi w stan awaryjny (ERROR). Zatrzymywanie silnikow.");
-          SlaveDriver_StopAll();
-          // disarm();
-          break;
-        }
+        SlaveDriver_StopAll();
+        break;
       }
     }
   }

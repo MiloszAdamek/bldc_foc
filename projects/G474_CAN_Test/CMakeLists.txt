@@ -68,7 +68,12 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PUBLIC
 )
 
 add_subdirectory(
-    "${CMAKE_CURRENT_SOURCE_DIR}/../Libs/stm32_can_lib"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../libs/motor_driver_config"
+    "${CMAKE_CURRENT_BINARY_DIR}/motor_driver_config"
+)
+
+add_subdirectory(
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../libs/stm32_can_lib"
     "${CMAKE_CURRENT_BINARY_DIR}/stm32_can_lib"
 )
 

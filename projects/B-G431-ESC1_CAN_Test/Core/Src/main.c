@@ -122,7 +122,8 @@ int main(void)
 
   enableTerminator(true);
 
-  SlaveDriver_Init(&hfdcan1);
+  if (SlaveDriver_Init(&hfdcan1) != HAL_OK)
+    Error_Handler();
 
   Commander_Init(&huart1);
 
@@ -241,7 +242,7 @@ static void slave_monitor_task(void *pvParameters)
     // }
 
     // Sprawdź stan wszystkich ESC
-    for (int role = 0; role < NUM_SLAVES; role++)
+    for (unsigned role = 0; role < sizeof(esc_status_ptr) / sizeof(esc_status_ptr[0]); ++role)
     {
 
       SlaveDriver_GetStateCopy_RTOS((SlaveRole_t)role, esc_status_ptr[role]);
